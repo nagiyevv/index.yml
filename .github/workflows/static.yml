@@ -1,0 +1,3124 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f16" />
+  <title>GlassStore — iOS-style Premium E-Commerce</title>
+
+  <style>
+    /* ============================================================
+       0) RESET + BASE
+       ============================================================ */
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "SF Pro Display","SF Pro Text", "Segoe UI", Roboto, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color: var(--text);
+      background: var(--bg);
+      overflow-x:hidden;
+    }
+    a{color:inherit;text-decoration:none}
+    button,input,select,textarea{font:inherit;color:inherit}
+    ::selection{background: color-mix(in oklab, var(--accent) 40%, transparent);}
+
+    /* ============================================================
+       1) THEME TOKENS
+       ============================================================ */
+    :root{
+      --bg: #0b0f16;
+      --bg2:#0a0d14;
+      --panel: color-mix(in oklab, #ffffff 8%, transparent);
+      --panel2: color-mix(in oklab, #ffffff 12%, transparent);
+      --stroke: color-mix(in oklab, #ffffff 16%, transparent);
+      --stroke2: color-mix(in oklab, #ffffff 24%, transparent);
+      --text: #eaf0ff;
+      --muted: color-mix(in oklab, #eaf0ff 70%, #9aa6c1);
+      --muted2: color-mix(in oklab, #eaf0ff 52%, #7c86a0);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --shadow2: 0 18px 60px rgba(0,0,0,.45);
+      --blur: 18px;
+      --radius-xl: 26px;
+      --radius-lg: 20px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --gap: 16px;
+      --accent: #7c5cff;
+      --accent2: #43d6ff;
+      --ok: #2ee59d;
+      --warn: #ffd166;
+      --bad: #ff5c7a;
+      --focus: color-mix(in oklab, var(--accent) 70%, white);
+      --grid-max: 1180px;
+      --nav-h: 74px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --anim: 240ms;
+    }
+    [data-theme="light"]{
+      --bg: #f5f7ff;
+      --bg2:#eef2ff;
+      --panel: color-mix(in oklab, #000 4%, transparent);
+      --panel2: color-mix(in oklab, #000 7%, transparent);
+      --stroke: color-mix(in oklab, #000 12%, transparent);
+      --stroke2: color-mix(in oklab, #000 18%, transparent);
+      --text: #0b1325;
+      --muted: color-mix(in oklab, #0b1325 70%, #5a6a86);
+      --muted2: color-mix(in oklab, #0b1325 52%, #6e7e98);
+      --shadow: 0 10px 30px rgba(10,20,40,.12);
+      --shadow2: 0 18px 60px rgba(10,20,40,.16);
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      *{scroll-behavior:auto !important}
+      .floaty,.glow,.bg-orb{animation:none !important; transition:none !important}
+    }
+
+    /* ============================================================
+       2) BACKGROUND / ORBS
+       ============================================================ */
+    .bg{
+      position:fixed; inset:0;
+      background:
+        radial-gradient(1200px 700px at 20% 10%, color-mix(in oklab, var(--accent) 25%, transparent), transparent 60%),
+        radial-gradient(900px 600px at 90% 30%, color-mix(in oklab, var(--accent2) 20%, transparent), transparent 62%),
+        radial-gradient(800px 620px at 50% 110%, color-mix(in oklab, #ff4dff 14%, transparent), transparent 62%),
+        linear-gradient(180deg, var(--bg), var(--bg2));
+      z-index:-5;
+    }
+    .bg-orb{
+      position:fixed; border-radius:999px; filter: blur(24px); opacity:.45;
+      mix-blend-mode: screen; z-index:-4;
+      animation: drift 16s ease-in-out infinite alternate;
+    }
+    .orb1{width:340px;height:340px; left:-60px; top:120px; background: color-mix(in oklab, var(--accent) 60%, #fff);}
+    .orb2{width:280px;height:280px; right:-40px; top:80px; background: color-mix(in oklab, var(--accent2) 60%, #fff); animation-duration: 18s;}
+    .orb3{width:420px;height:420px; left:40%; bottom:-180px; background: color-mix(in oklab, #ff4dff 38%, #fff); animation-duration: 22s;}
+    @keyframes drift{
+      from{ transform: translate3d(0,0,0) scale(1) }
+      to{ transform: translate3d(30px,-18px,0) scale(1.06) }
+    }
+
+    /* ============================================================
+       3) UTILITIES
+       ============================================================ */
+    .container{max-width:var(--grid-max); margin:0 auto; padding: 0 18px;}
+    .row{display:flex; gap:var(--gap)}
+    .col{display:flex; flex-direction:column; gap:var(--gap)}
+    .grid{display:grid; gap:var(--gap)}
+    .hidden{display:none !important}
+    .sr-only{
+      position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+      overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding: 10px 12px; border-radius:999px;
+      background: var(--panel); border: 1px solid var(--stroke);
+      backdrop-filter: blur(var(--blur));
+      box-shadow: var(--shadow);
+    }
+    .glass{
+      background: var(--panel);
+      border: 1px solid var(--stroke);
+      backdrop-filter: blur(var(--blur));
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+    }
+    .glass2{
+      background: var(--panel2);
+      border: 1px solid var(--stroke2);
+      backdrop-filter: blur(var(--blur));
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+    }
+    .btn{
+      display:inline-flex; align-items:center; justify-content:center; gap:10px;
+      padding: 12px 14px; border-radius: 999px;
+      background: var(--panel2);
+      border: 1px solid var(--stroke2);
+      cursor:pointer;
+      transition: transform var(--anim) ease, background var(--anim) ease, border-color var(--anim) ease, box-shadow var(--anim) ease;
+      box-shadow: var(--shadow);
+      user-select:none;
+    }
+    .btn:hover{ transform: translateY(-1px); border-color: color-mix(in oklab, var(--stroke2) 50%, var(--accent)); }
+    .btn:active{ transform: translateY(0px) scale(.98); }
+    .btn.primary{
+      background: linear-gradient(135deg, color-mix(in oklab, var(--accent) 70%, #fff), color-mix(in oklab, var(--accent2) 60%, #fff));
+      border-color: transparent;
+      color: #071022;
+      box-shadow: 0 14px 40px color-mix(in oklab, var(--accent) 22%, transparent);
+    }
+    .btn.ghost{ background: transparent; box-shadow:none; }
+    .btn.danger{
+      background: color-mix(in oklab, var(--bad) 20%, transparent);
+      border-color: color-mix(in oklab, var(--bad) 34%, transparent);
+    }
+    .btn.small{ padding: 9px 12px; font-size: 13px; }
+    .btn.icon{ width:44px; height:44px; padding:0; }
+    .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+      outline: 3px solid color-mix(in oklab, var(--focus) 55%, transparent);
+      outline-offset: 2px;
+    }
+    .kpi{
+      display:flex; align-items:center; gap:10px;
+      padding: 12px 14px; border-radius: 18px;
+      background: var(--panel);
+      border: 1px solid var(--stroke);
+      backdrop-filter: blur(var(--blur));
+    }
+    .tag{
+      display:inline-flex; align-items:center; gap:8px;
+      padding: 6px 10px; border-radius: 999px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 70%, transparent);
+      font-size: 12px; color: var(--muted);
+      white-space:nowrap;
+    }
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;}
+    .muted{color: var(--muted)}
+    .muted2{color: var(--muted2)}
+    .sep{height:1px; background: var(--stroke); margin: 10px 0;}
+    .shine{
+      position:relative;
+      overflow:hidden;
+    }
+    .shine::after{
+      content:"";
+      position:absolute; inset:-40%;
+      background: linear-gradient(120deg, transparent 35%, color-mix(in oklab, #fff 12%, transparent), transparent 65%);
+      transform: translateX(-60%) rotate(10deg);
+      animation: shine 6.5s ease-in-out infinite;
+      pointer-events:none;
+    }
+    @keyframes shine{
+      0%,40%{ transform: translateX(-80%) rotate(10deg) }
+      65%,100%{ transform: translateX(80%) rotate(10deg) }
+    }
+
+    /* ============================================================
+       4) NAVBAR
+       ============================================================ */
+    .navbar{
+      position:sticky; top:0; z-index:50;
+      height: calc(var(--nav-h) + var(--safe-top));
+      padding-top: var(--safe-top);
+      backdrop-filter: blur(calc(var(--blur) + 6px));
+      background: color-mix(in oklab, var(--bg) 50%, transparent);
+      border-bottom: 1px solid color-mix(in oklab, var(--stroke) 75%, transparent);
+    }
+    .nav-inner{
+      height:var(--nav-h);
+      display:flex; align-items:center; justify-content:space-between;
+      gap: 14px;
+    }
+    .brand{
+      display:flex; align-items:center; gap:12px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 70%, transparent);
+      backdrop-filter: blur(var(--blur));
+    }
+    .logo{
+      width:36px; height:36px; border-radius: 12px;
+      background: radial-gradient(circle at 30% 20%, #fff, color-mix(in oklab, var(--accent2) 65%, var(--accent)) 40%, transparent 72%),
+                  linear-gradient(135deg, color-mix(in oklab, var(--accent) 80%, #fff), color-mix(in oklab, var(--accent2) 75%, #fff));
+      box-shadow: 0 10px 30px color-mix(in oklab, var(--accent) 22%, transparent);
+    }
+    .brand strong{font-weight:800; letter-spacing:.2px}
+    .nav-actions{display:flex; align-items:center; gap:10px}
+
+    .searchbar{
+      flex:1;
+      max-width: 560px;
+      display:flex; align-items:center; gap:10px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--stroke);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(var(--blur));
+      min-width: 220px;
+    }
+    .searchbar input{
+      flex:1; border:0; outline:0; background: transparent;
+      color: var(--text);
+    }
+    .searchbar input::placeholder{color: color-mix(in oklab, var(--muted) 80%, transparent)}
+    .kbd{
+      font-size:12px; padding: 4px 8px; border-radius: 8px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 70%, transparent);
+      color: var(--muted);
+    }
+
+    /* ============================================================
+       5) HERO
+       ============================================================ */
+    .hero{
+      padding: 26px 0 14px;
+    }
+    .hero-wrap{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: var(--gap);
+      align-items:stretch;
+    }
+    @media (max-width: 980px){
+      .hero-wrap{grid-template-columns:1fr}
+    }
+    .hero-card{
+      padding: 22px;
+      position:relative;
+      overflow:hidden;
+    }
+    .hero-title{
+      font-size: clamp(26px, 3.4vw, 44px);
+      line-height: 1.05;
+      letter-spacing: -0.6px;
+      margin: 0 0 10px;
+    }
+    .hero-sub{
+      margin:0 0 18px;
+      color: var(--muted);
+      max-width: 60ch;
+    }
+    .hero-cta{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+    .hero-badges{display:flex; flex-wrap:wrap; gap:10px; margin-top: 16px}
+    .badge{
+      display:flex; align-items:center; gap:10px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 70%, transparent);
+      backdrop-filter: blur(var(--blur));
+      min-width: 180px;
+    }
+    .badge b{display:block}
+    .badge span{display:block; color:var(--muted); font-size: 13px}
+    .hero-side{
+      padding: 18px;
+      display:flex; flex-direction:column; gap: var(--gap);
+    }
+    .promo{
+      padding: 16px;
+    }
+    .promo h3{margin:0 0 6px}
+    .promo p{margin:0 0 12px; color: var(--muted)}
+    .progress{
+      height: 10px; border-radius: 999px;
+      background: color-mix(in oklab, var(--panel) 55%, transparent);
+      border: 1px solid var(--stroke);
+      overflow:hidden;
+    }
+    .progress > div{
+      height:100%;
+      width: 0%;
+      background: linear-gradient(90deg, color-mix(in oklab, var(--accent) 80%, #fff), color-mix(in oklab, var(--accent2) 70%, #fff));
+      border-radius: 999px;
+      transition: width 600ms ease;
+    }
+
+    /* ============================================================
+       6) LAYOUT: SIDEBAR + PRODUCTS
+       ============================================================ */
+    main{padding: 8px 0 90px}
+    .layout{
+      display:grid;
+      grid-template-columns: 330px 1fr;
+      gap: var(--gap);
+      align-items:start;
+    }
+    @media (max-width: 980px){
+      .layout{grid-template-columns: 1fr}
+      .sidebar{position:relative; top:auto}
+    }
+    .sidebar{
+      position:sticky;
+      top: calc(var(--nav-h) + var(--safe-top) + 12px);
+    }
+    .side-card{padding: 16px}
+    .side-card h3{margin:0 0 10px}
+    .side-group{display:flex; flex-direction:column; gap: 10px}
+    .field{
+      display:flex; flex-direction:column; gap:6px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 70%, transparent);
+    }
+    .field label{font-size: 12px; color: var(--muted)}
+    .field input[type="range"]{width:100%}
+    .field select, .field input[type="text"], .field input[type="number"]{
+      border:0; outline:0; background: transparent;
+    }
+    .chips{display:flex; flex-wrap:wrap; gap:8px}
+    .chip{
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 65%, transparent);
+      cursor:pointer;
+      font-size: 13px;
+      user-select:none;
+      transition: transform var(--anim) ease, border-color var(--anim) ease, background var(--anim) ease;
+    }
+    .chip:hover{transform: translateY(-1px); border-color: color-mix(in oklab, var(--stroke2) 60%, var(--accent))}
+    .chip[data-active="true"]{
+      border-color: color-mix(in oklab, var(--accent) 60%, var(--stroke2));
+      background: color-mix(in oklab, var(--accent) 18%, transparent);
+    }
+
+    .content{display:flex; flex-direction:column; gap: var(--gap)}
+    .toolbar{
+      padding: 14px;
+      display:flex; flex-wrap:wrap;
+      align-items:center; justify-content:space-between;
+      gap: 10px;
+    }
+    .toolbar-left{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+    .toolbar-right{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+    .count{color: var(--muted)}
+    .products{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: var(--gap);
+    }
+    @media (max-width: 1050px){
+      .products{grid-template-columns: repeat(2, minmax(0,1fr))}
+    }
+    @media (max-width: 640px){
+      .products{grid-template-columns: 1fr}
+    }
+    .card{
+      position:relative;
+      overflow:hidden;
+      padding: 14px;
+      display:flex; flex-direction:column; gap: 10px;
+      transition: transform var(--anim) ease, border-color var(--anim) ease;
+      min-height: 320px;
+    }
+    .card:hover{
+      transform: translateY(-2px);
+      border-color: color-mix(in oklab, var(--stroke2) 55%, var(--accent));
+    }
+    .thumb{
+      height: 180px;
+      border-radius: 18px;
+      border: 1px solid var(--stroke);
+      background:
+        radial-gradient(120px 90px at 30% 28%, color-mix(in oklab, #fff 26%, transparent), transparent 60%),
+        linear-gradient(140deg, color-mix(in oklab, var(--accent) 22%, transparent), color-mix(in oklab, var(--accent2) 20%, transparent));
+      display:flex; align-items:center; justify-content:center;
+      position:relative;
+      overflow:hidden;
+    }
+    .thumb .mock{
+      width: 76px; height: 150px; border-radius: 22px;
+      border: 1px solid color-mix(in oklab, #fff 18%, transparent);
+      background:
+        radial-gradient(28px 22px at 30% 20%, rgba(255,255,255,.55), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.05));
+      box-shadow: 0 18px 60px rgba(0,0,0,.35);
+      position:relative;
+    }
+    .thumb .mock::before{
+      content:"";
+      position:absolute;
+      left:50%; transform:translateX(-50%);
+      top:10px; width: 38px; height: 8px;
+      border-radius:999px;
+      background: rgba(0,0,0,.18);
+    }
+    .thumb .meta-badges{
+      position:absolute; inset: 10px 10px auto auto;
+      display:flex; flex-direction:column; gap: 8px;
+      align-items:flex-end;
+    }
+    .mini-badge{
+      padding: 6px 10px; border-radius:999px;
+      background: color-mix(in oklab, var(--panel2) 75%, transparent);
+      border: 1px solid var(--stroke2);
+      backdrop-filter: blur(var(--blur));
+      font-size: 12px;
+      color: var(--muted);
+      box-shadow: var(--shadow);
+    }
+    .mini-badge.hot{ color: color-mix(in oklab, var(--warn) 70%, var(--text)); }
+    .mini-badge.new{ color: color-mix(in oklab, var(--accent2) 70%, var(--text)); }
+    .mini-badge.sale{ color: color-mix(in oklab, var(--ok) 65%, var(--text)); }
+    .title{
+      display:flex; align-items:start; justify-content:space-between; gap:10px;
+    }
+    .title h4{margin:0; font-size: 16px; letter-spacing:.1px}
+    .subtitle{color: var(--muted); font-size: 13px}
+    .price{
+      display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;
+    }
+    .price .now{font-size: 20px; font-weight:800}
+    .price .was{font-size: 13px; color: var(--muted); text-decoration: line-through}
+    .rating{
+      display:flex; align-items:center; gap:6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .stars{letter-spacing: 1px;}
+    .actions{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      margin-top:auto;
+    }
+    .actions .left{display:flex; gap:8px}
+    .actions .right{display:flex; gap:8px}
+
+    /* Skeleton */
+    .skeleton{
+      position:relative;
+      overflow:hidden;
+      background: color-mix(in oklab, var(--panel) 80%, transparent);
+      border: 1px solid var(--stroke);
+    }
+    .skeleton::after{
+      content:"";
+      position:absolute; inset:-50%;
+      background: linear-gradient(120deg, transparent 35%, color-mix(in oklab, #fff 10%, transparent), transparent 65%);
+      transform: translateX(-60%) rotate(10deg);
+      animation: shine 1.2s ease-in-out infinite;
+    }
+
+    /* ============================================================
+       7) DRAWERS / MODALS
+       ============================================================ */
+    .overlay{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,.42);
+      backdrop-filter: blur(6px);
+      z-index: 80;
+      opacity:0; pointer-events:none;
+      transition: opacity var(--anim) ease;
+    }
+    .overlay[data-open="true"]{opacity:1; pointer-events:auto;}
+
+    .drawer{
+      position:fixed; top:0; right:0; height:100%;
+      width:min(520px, 92vw);
+      padding: 14px;
+      z-index: 90;
+      transform: translateX(110%);
+      transition: transform var(--anim) cubic-bezier(.2,.8,.2,1);
+      display:flex; flex-direction:column; gap: 12px;
+    }
+    .drawer[data-open="true"]{transform: translateX(0%);}
+    .drawer .head{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding: 14px;
+    }
+    .drawer .body{
+      padding: 14px;
+      overflow:auto;
+      display:flex; flex-direction:column; gap: 12px;
+      min-height: 0;
+    }
+    .drawer .foot{
+      padding: 14px;
+      display:flex; flex-direction:column; gap: 10px;
+    }
+    .lineitem{
+      display:flex; gap:10px;
+      padding: 12px;
+      border-radius: 18px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 70%, transparent);
+    }
+    .lineitem .pic{
+      width:64px; height:64px; border-radius: 16px;
+      border: 1px solid var(--stroke);
+      background: linear-gradient(135deg, color-mix(in oklab, var(--accent) 20%, transparent), color-mix(in oklab, var(--accent2) 18%, transparent));
+      display:flex; align-items:center; justify-content:center;
+      flex:0 0 auto;
+    }
+    .lineitem .info{flex:1; display:flex; flex-direction:column; gap:4px}
+    .lineitem .info b{font-size:14px}
+    .qty{
+      display:flex; align-items:center; gap:8px; margin-top:6px;
+    }
+    .qty button{
+      width:32px; height:32px; border-radius:999px;
+      border: 1px solid var(--stroke);
+      background: var(--panel);
+      cursor:pointer;
+    }
+    .qty input{
+      width:46px; text-align:center;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 70%, transparent);
+      border-radius: 12px;
+      padding: 6px 6px;
+      outline:0;
+    }
+    .totals{
+      display:flex; flex-direction:column; gap: 8px;
+      padding: 12px;
+      border-radius: 18px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 70%, transparent);
+    }
+    .totals .row2{display:flex; justify-content:space-between; gap:10px}
+    .totals .row2 span{color: var(--muted)}
+    .totals .row2 b{font-weight:800}
+    .totals .grand{font-size: 18px}
+
+    /* Modal */
+    .modal{
+      position:fixed; inset:0;
+      z-index: 95;
+      display:grid;
+      place-items:center;
+      padding: 16px;
+      opacity:0; pointer-events:none;
+      transition: opacity var(--anim) ease;
+    }
+    .modal[data-open="true"]{opacity:1; pointer-events:auto;}
+    .modal-card{
+      width: min(980px, 96vw);
+      max-height: min(84vh, 820px);
+      overflow:auto;
+      padding: 16px;
+    }
+    .modal-grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--gap);
+      align-items:start;
+    }
+    @media (max-width: 900px){
+      .modal-grid{grid-template-columns:1fr}
+    }
+    .modal-media{
+      padding: 14px;
+      display:flex; flex-direction:column; gap: 12px;
+    }
+    .bigthumb{
+      height: 320px;
+      border-radius: 22px;
+      border: 1px solid var(--stroke);
+      background:
+        radial-gradient(150px 120px at 25% 25%, rgba(255,255,255,.35), transparent 65%),
+        linear-gradient(135deg, color-mix(in oklab, var(--accent) 24%, transparent), color-mix(in oklab, var(--accent2) 22%, transparent));
+      display:grid; place-items:center;
+      position:relative; overflow:hidden;
+    }
+    .bigthumb .mock{ width: 130px; height: 260px; border-radius: 34px;}
+    .gallery{
+      display:flex; gap: 10px; overflow:auto; padding-bottom: 2px;
+    }
+    .shot{
+      width: 90px; height: 66px; border-radius: 16px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 70%, transparent);
+      flex:0 0 auto;
+      display:grid; place-items:center;
+      cursor:pointer;
+    }
+    .shot[data-active="true"]{border-color: color-mix(in oklab, var(--accent) 70%, var(--stroke2));}
+    .modal-info{padding: 14px}
+    .modal-info h2{margin:0 0 6px; letter-spacing:-.3px}
+    .modal-info p{margin:0 0 10px; color: var(--muted)}
+    .specs{
+      display:grid; grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    @media (max-width: 520px){ .specs{grid-template-columns:1fr} }
+    .spec{
+      padding: 10px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 70%, transparent);
+    }
+    .spec small{display:block; color: var(--muted); margin-bottom: 4px}
+    .spec b{display:block}
+    .reviewbox{
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 18px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 70%, transparent);
+    }
+    .reviewbox h3{margin:0 0 8px; font-size: 16px}
+    .review-row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .review-row textarea{
+      width:100%;
+      min-height: 84px;
+      resize: vertical;
+      border-radius: 16px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 70%, transparent);
+      padding: 10px 12px;
+      outline:0;
+    }
+    .review-list{display:flex; flex-direction:column; gap:10px; margin-top: 12px}
+    .review{
+      padding: 10px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 70%, transparent);
+    }
+    .review .top{display:flex; justify-content:space-between; gap:10px; align-items:center}
+    .review .top b{font-size: 14px}
+    .review .top span{color: var(--muted); font-size: 12px}
+    .review p{margin: 8px 0 0; color: var(--muted)}
+
+    /* ============================================================
+       8) CHECKOUT STEPPER
+       ============================================================ */
+    .stepper{
+      display:flex; gap:10px; flex-wrap:wrap;
+    }
+    .step{
+      flex:1 1 120px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 70%, transparent);
+      display:flex; align-items:center; gap:10px;
+      color: var(--muted);
+    }
+    .step[data-active="true"]{
+      border-color: color-mix(in oklab, var(--accent) 60%, var(--stroke2));
+      background: color-mix(in oklab, var(--accent) 16%, transparent);
+      color: var(--text);
+    }
+    .dot{
+      width: 10px; height:10px; border-radius: 999px;
+      background: color-mix(in oklab, var(--muted) 55%, transparent);
+    }
+    .step[data-active="true"] .dot{
+      background: linear-gradient(135deg, color-mix(in oklab, var(--accent) 75%, #fff), color-mix(in oklab, var(--accent2) 65%, #fff));
+      box-shadow: 0 10px 24px color-mix(in oklab, var(--accent) 24%, transparent);
+    }
+    .form{
+      display:grid; grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 820px){ .form{grid-template-columns:1fr} }
+    .form .field{padding: 12px}
+    .form input, .form select{
+      padding: 6px 0;
+    }
+
+    /* ============================================================
+       9) TOASTS
+       ============================================================ */
+    .toasts{
+      position:fixed; left: 14px; bottom: calc(14px + var(--safe-bottom));
+      display:flex; flex-direction:column; gap: 10px;
+      z-index: 110;
+      max-width: min(420px, 92vw);
+    }
+    .toast{
+      padding: 12px 14px;
+      border-radius: 18px;
+      border: 1px solid var(--stroke2);
+      background: color-mix(in oklab, var(--panel2) 78%, transparent);
+      backdrop-filter: blur(var(--blur));
+      box-shadow: var(--shadow2);
+      display:flex; gap: 10px; align-items:flex-start; justify-content:space-between;
+      animation: pop 220ms ease both;
+    }
+    @keyframes pop{ from{transform: translateY(8px); opacity:0} to{transform: translateY(0); opacity:1} }
+    .toast b{display:block}
+    .toast p{margin:4px 0 0; color: var(--muted); font-size: 13px}
+    .toast .x{flex:0 0 auto}
+    .toast .ico{width:22px; height:22px; border-radius: 8px; display:grid; place-items:center}
+    .ico.ok{background: color-mix(in oklab, var(--ok) 20%, transparent); border:1px solid color-mix(in oklab, var(--ok) 35%, transparent)}
+    .ico.warn{background: color-mix(in oklab, var(--warn) 22%, transparent); border:1px solid color-mix(in oklab, var(--warn) 40%, transparent)}
+    .ico.bad{background: color-mix(in oklab, var(--bad) 18%, transparent); border:1px solid color-mix(in oklab, var(--bad) 34%, transparent)}
+
+    /* ============================================================
+       10) FOOTER
+       ============================================================ */
+    footer{
+      padding: 22px 0 30px;
+      color: var(--muted);
+    }
+    .foot-grid{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: var(--gap);
+      align-items:start;
+    }
+    @media (max-width: 920px){ .foot-grid{grid-template-columns:1fr} }
+    .mini-links{display:flex; gap:12px; flex-wrap:wrap}
+    .mini-links a{
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--stroke);
+      background: color-mix(in oklab, var(--panel) 60%, transparent);
+    }
+
+    /* ============================================================
+       11) MOBILE FLOAT BAR
+       ============================================================ */
+    .floatbar{
+      position:fixed;
+      left: 10px; right:10px;
+      bottom: calc(10px + var(--safe-bottom));
+      z-index: 70;
+      display:none;
+      padding: 10px;
+      border-radius: 999px;
+      border: 1px solid var(--stroke2);
+      background: color-mix(in oklab, var(--panel2) 80%, transparent);
+      backdrop-filter: blur(var(--blur));
+      box-shadow: var(--shadow2);
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+    }
+    @media (max-width: 980px){ .floatbar{display:flex;} }
+    .floatbar .left{display:flex; align-items:center; gap: 10px}
+    .bubble{
+      width: 38px; height: 38px; border-radius: 999px;
+      display:grid; place-items:center;
+      border: 1px solid var(--stroke);
+      background: var(--panel);
+    }
+    .counter{
+      font-size: 12px; color: var(--muted);
+    }
+
+  </style>
+</head>
+
+<body>
+  <div class="bg"></div>
+  <div class="bg-orb orb1"></div>
+  <div class="bg-orb orb2"></div>
+  <div class="bg-orb orb3"></div>
+
+  <!-- NAV -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="#" id="brandHome" aria-label="Ana səhifə">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <strong>GlassStore</strong><br>
+          <span class="muted2" style="font-size:12px">Premium iOS-style shop</span>
+        </div>
+      </a>
+
+      <div class="searchbar" role="search" aria-label="Axtarış">
+        <span aria-hidden="true">🔎</span>
+        <input id="q" placeholder="Məhsul axtar… (Ctrl/⌘ + K)" autocomplete="off" />
+        <span class="kbd mono" title="Shortcuts">Ctrl K</span>
+      </div>
+
+      <div class="nav-actions">
+        <button class="btn icon" id="themeBtn" aria-label="Tema dəyiş">
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+        </button>
+        <button class="btn icon" id="wishlistBtn" aria-label="Wishlist aç">
+          <span aria-hidden="true">❤️</span>
+        </button>
+        <button class="btn icon" id="compareBtn" aria-label="Compare aç">
+          <span aria-hidden="true">⚖️</span>
+        </button>
+        <button class="btn icon" id="cartBtn" aria-label="Səbət aç">
+          <span aria-hidden="true">🛒</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container hero-wrap">
+      <div class="glass hero-card shine">
+        <h1 class="hero-title">Şəffaf, sadə, premium <span style="color:color-mix(in oklab,var(--accent2) 70%, var(--text))">iOS 26</span> vibes ✨</h1>
+        <p class="hero-sub">
+          iPhone & Apple ekosistemi üçün “glassmorphism” e-commerce demo.
+          Axtar, filter et, müqayisə et, wishlistə at, səbətə yığ, checkout et — hamısı tək faylda.
+        </p>
+        <div class="hero-cta">
+          <button class="btn primary" id="shopNowBtn">🛍️ İndi al</button>
+          <button class="btn" id="viewDealsBtn">🔥 Endirimlər</button>
+          <button class="btn ghost" id="openShortcutsBtn">⌨️ Qısayollar</button>
+        </div>
+        <div class="hero-badges">
+          <div class="badge">
+            <div class="bubble" aria-hidden="true">🚚</div>
+            <div><b>Çatdırılma</b><span>24–48 saat (demo)</span></div>
+          </div>
+          <div class="badge">
+            <div class="bubble" aria-hidden="true">🛡️</div>
+            <div><b>Zəmanət</b><span>12 ay (demo)</span></div>
+          </div>
+          <div class="badge">
+            <div class="bubble" aria-hidden="true">💎</div>
+            <div><b>Premium UI</b><span>Blur + soft glow</span></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="glass hero-side">
+        <div class="glass2 promo">
+          <h3>Günün paketi 📦</h3>
+          <p>“iPhone + AirPods” kombosu — checkout-da promo kod yaz: <span class="mono">GLASS10</span></p>
+          <div class="progress" aria-label="Stock göstərici"><div id="stockBar"></div></div>
+          <div class="row" style="justify-content:space-between; margin-top:10px">
+            <span class="muted">Stok</span>
+            <b id="stockText">—</b>
+          </div>
+        </div>
+
+        <div class="glass2 promo">
+          <h3>Mini statistika 📈</h3>
+          <div class="col">
+            <div class="kpi"><span aria-hidden="true">⭐</span><div><b id="kpiRating">—</b><div class="muted" style="font-size:12px">orta reytinq</div></div></div>
+            <div class="kpi"><span aria-hidden="true">🛒</span><div><b id="kpiCart">—</b><div class="muted" style="font-size:12px">səbətdə məhsul</div></div></div>
+            <div class="kpi"><span aria-hidden="true">❤️</span><div><b id="kpiWish">—</b><div class="muted" style="font-size:12px">wishlist item</div></div></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- MAIN -->
+  <main>
+    <div class="container layout">
+
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <div class="glass side-card">
+          <h3>Filterlər 🧩</h3>
+
+          <div class="side-group">
+            <div class="field">
+              <label for="categorySel">Kateqoriya</label>
+              <select id="categorySel"></select>
+            </div>
+
+            <div class="field">
+              <label for="sortSel">Sıralama</label>
+              <select id="sortSel">
+                <option value="featured">Tövsiyə olunan</option>
+                <option value="priceAsc">Qiymət: ucuz → bahalı</option>
+                <option value="priceDesc">Qiymət: bahalı → ucuz</option>
+                <option value="ratingDesc">Reytinq: yüksək → aşağı</option>
+                <option value="newest">Ən yeni</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Qiymət aralığı (AZN)</label>
+              <div class="row" style="gap:10px; align-items:center">
+                <input id="minPrice" type="number" min="0" step="10" placeholder="Min" style="width:50%" />
+                <input id="maxPrice" type="number" min="0" step="10" placeholder="Max" style="width:50%" />
+              </div>
+              <input id="priceRange" type="range" min="0" max="3000" value="3000" />
+              <div class="row" style="justify-content:space-between">
+                <span class="muted mono" id="priceHint">≤ 3000</span>
+                <button class="btn small" id="resetPrice">Sıfırla</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Tag-lar</label>
+              <div class="chips" id="tagChips"></div>
+            </div>
+
+            <div class="field">
+              <label>Yalnız stokda olanlar</label>
+              <div class="row" style="justify-content:space-between; align-items:center">
+                <span class="muted">In stock</span>
+                <input id="inStockOnly" type="checkbox" />
+              </div>
+            </div>
+
+            <div class="row" style="gap:10px">
+              <button class="btn" id="clearFilters" style="flex:1">🧼 Təmizlə</button>
+              <button class="btn primary" id="applyFilters" style="flex:1">✅ Tətbiq et</button>
+            </div>
+
+            <div class="sep"></div>
+            <div class="row" style="justify-content:space-between; align-items:center">
+              <span class="muted">Demo API status</span>
+              <span class="tag">offline data</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CONTENT -->
+      <section class="content">
+        <div class="glass toolbar">
+          <div class="toolbar-left">
+            <span class="tag" id="activeFiltersTag">Filter: —</span>
+            <span class="count" id="countText">—</span>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn small" id="toggleDense">📦 Sıx görünüş</button>
+            <button class="btn small" id="randomPick">🎲 Random</button>
+            <button class="btn small" id="exportState">⬇️ Export</button>
+            <button class="btn small" id="importState">⬆️ Import</button>
+          </div>
+        </div>
+
+        <div class="products" id="productsGrid" aria-live="polite"></div>
+
+        <footer>
+          <div class="glass2" style="padding:16px">
+            <div class="foot-grid">
+              <div>
+                <b>GlassStore</b> — single-file demo. LocalStorage ilə state saxlanır. İstəsən bunu API ilə bağlayıb real shop edərik 🔥
+                <div class="sep"></div>
+                <div class="mini-links">
+                  <a href="#" id="aboutLink">About</a>
+                  <a href="#" id="privacyLink">Privacy</a>
+                  <a href="#" id="supportLink">Support</a>
+                  <a href="#" id="resetAllLink">Reset all</a>
+                </div>
+              </div>
+              <div class="col">
+                <div class="kpi">
+                  <span aria-hidden="true">🧠</span>
+                  <div>
+                    <b class="mono" id="storageInfo">—</b>
+                    <div class="muted" style="font-size:12px">localStorage footprint</div>
+                  </div>
+                </div>
+                <div class="kpi">
+                  <span aria-hidden="true">⚡</span>
+                  <div>
+                    <b id="perfInfo">—</b>
+                    <div class="muted" style="font-size:12px">render time (approx)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </footer>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- MOBILE FLOAT BAR -->
+  <div class="floatbar" id="floatbar">
+    <div class="left">
+      <div class="bubble" aria-hidden="true">🛒</div>
+      <div>
+        <b id="floatCartTotal">—</b>
+        <div class="counter" id="floatCartCount">—</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px">
+      <button class="btn small" id="floatCartBtn">Səbət</button>
+      <button class="btn small primary" id="floatCheckoutBtn">Checkout</button>
+    </div>
+  </div>
+
+  <!-- OVERLAY -->
+  <div class="overlay" id="overlay" data-open="false" aria-hidden="true"></div>
+
+  <!-- CART DRAWER -->
+  <aside class="drawer glass" id="cartDrawer" data-open="false" aria-label="Səbət drawer">
+    <div class="glass2 head">
+      <div>
+        <b>🛒 Səbət</b>
+        <div class="muted" style="font-size:12px" id="cartSub">—</div>
+      </div>
+      <button class="btn icon" id="closeCart" aria-label="Bağla">✖️</button>
+    </div>
+
+    <div class="glass2 body" id="cartBody"></div>
+
+    <div class="glass2 foot">
+      <div class="field" style="padding:12px">
+        <label for="promoInput">Promo kod</label>
+        <div class="row" style="gap:10px; align-items:center">
+          <input id="promoInput" type="text" placeholder="GLASS10" style="flex:1" />
+          <button class="btn small" id="applyPromo">Tətbiq et</button>
+        </div>
+        <div class="muted" style="font-size:12px" id="promoHint">Kodlar: GLASS10, SHIPFREE</div>
+      </div>
+
+      <div class="totals" id="cartTotals"></div>
+
+      <div class="row" style="gap:10px">
+        <button class="btn danger" id="clearCart" style="flex:1">🗑️ Təmizlə</button>
+        <button class="btn primary" id="checkoutBtn" style="flex:1">💳 Checkout</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- WISHLIST DRAWER -->
+  <aside class="drawer glass" id="wishDrawer" data-open="false" aria-label="Wishlist drawer">
+    <div class="glass2 head">
+      <div>
+        <b>❤️ Wishlist</b>
+        <div class="muted" style="font-size:12px" id="wishSub">—</div>
+      </div>
+      <button class="btn icon" id="closeWish" aria-label="Bağla">✖️</button>
+    </div>
+    <div class="glass2 body" id="wishBody"></div>
+    <div class="glass2 foot">
+      <div class="row" style="gap:10px">
+        <button class="btn danger" id="clearWish" style="flex:1">🗑️ Təmizlə</button>
+        <button class="btn" id="moveWishToCart" style="flex:1">🛒 Səbətə at</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- COMPARE DRAWER -->
+  <aside class="drawer glass" id="cmpDrawer" data-open="false" aria-label="Compare drawer">
+    <div class="glass2 head">
+      <div>
+        <b>⚖️ Compare</b>
+        <div class="muted" style="font-size:12px" id="cmpSub">—</div>
+      </div>
+      <button class="btn icon" id="closeCmp" aria-label="Bağla">✖️</button>
+    </div>
+    <div class="glass2 body" id="cmpBody"></div>
+    <div class="glass2 foot">
+      <div class="row" style="gap:10px">
+        <button class="btn danger" id="clearCmp" style="flex:1">🗑️ Təmizlə</button>
+        <button class="btn" id="compareTableBtn" style="flex:1">📊 Cədvəl</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- PRODUCT MODAL -->
+  <section class="modal" id="productModal" data-open="false" aria-label="Məhsul detal modalı" role="dialog" aria-modal="true">
+    <div class="glass modal-card">
+      <div class="row" style="justify-content:space-between; align-items:center; padding: 6px 8px 10px">
+        <b id="modalTitle">—</b>
+        <button class="btn icon" id="closeModal" aria-label="Bağla">✖️</button>
+      </div>
+      <div class="modal-grid">
+        <div class="glass2 modal-media">
+          <div class="bigthumb" id="bigthumb">
+            <div class="mock" aria-hidden="true"></div>
+            <div class="meta-badges" style="position:absolute; right:12px; top:12px" id="modalBadges"></div>
+          </div>
+          <div class="gallery" id="gallery"></div>
+          <div class="row" style="gap:10px; flex-wrap:wrap">
+            <button class="btn" id="modalWish">❤️ Wishlist</button>
+            <button class="btn" id="modalCmp">⚖️ Compare</button>
+            <button class="btn primary" id="modalAdd">🛒 Səbətə</button>
+          </div>
+        </div>
+
+        <div class="glass2 modal-info">
+          <h2 id="modalName">—</h2>
+          <p id="modalDesc">—</p>
+
+          <div class="price" style="margin: 8px 0 8px">
+            <span class="now" id="modalPrice">—</span>
+            <span class="was" id="modalWas" style="display:none">—</span>
+            <span class="tag" id="modalStock">—</span>
+          </div>
+
+          <div class="rating">
+            <span class="stars" id="modalStars">★★★★★</span>
+            <span id="modalRatingText">—</span>
+          </div>
+
+          <div class="specs" id="modalSpecs"></div>
+
+          <div class="reviewbox">
+            <h3>Rəylər ⭐</h3>
+            <div class="row" style="justify-content:space-between; align-items:center">
+              <div class="muted" id="reviewSummary">—</div>
+              <button class="btn small" id="clearReviews">Clear</button>
+            </div>
+
+            <div class="sep"></div>
+
+            <div class="review-row">
+              <div class="field" style="flex:1; min-width: 170px">
+                <label for="reviewName">Ad</label>
+                <input id="reviewName" type="text" placeholder="Məs: Əxi" />
+              </div>
+              <div class="field" style="width: 170px">
+                <label for="reviewStars">Ulduz</label>
+                <select id="reviewStars">
+                  <option value="5">5 ⭐</option>
+                  <option value="4">4 ⭐</option>
+                  <option value="3">3 ⭐</option>
+                  <option value="2">2 ⭐</option>
+                  <option value="1">1 ⭐</option>
+                </select>
+              </div>
+              <button class="btn primary" id="saveReview">Yadda saxla</button>
+            </div>
+
+            <textarea id="reviewText" placeholder="Rəy yaz…"></textarea>
+            <div class="review-list" id="reviewList"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHECKOUT MODAL -->
+  <section class="modal" id="checkoutModal" data-open="false" aria-label="Checkout modal" role="dialog" aria-modal="true">
+    <div class="glass modal-card">
+      <div class="row" style="justify-content:space-between; align-items:center; padding: 6px 8px 10px">
+        <b>💳 Checkout</b>
+        <button class="btn icon" id="closeCheckout" aria-label="Bağla">✖️</button>
+      </div>
+
+      <div class="stepper" id="stepper">
+        <div class="step" data-step="0" data-active="true"><span class="dot"></span> Shipping</div>
+        <div class="step" data-step="1" data-active="false"><span class="dot"></span> Payment</div>
+        <div class="step" data-step="2" data-active="false"><span class="dot"></span> Review</div>
+      </div>
+
+      <div class="sep"></div>
+
+      <div id="checkoutBody"></div>
+
+      <div class="sep"></div>
+
+      <div class="row" style="justify-content:space-between; gap:10px; flex-wrap:wrap">
+        <button class="btn" id="backStep">⬅️ Geri</button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap">
+          <button class="btn danger" id="cancelCheckout">✖️ Ləğv et</button>
+          <button class="btn primary" id="nextStep">➡️ Davam</button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- SHORTCUTS MODAL -->
+  <section class="modal" id="shortcutsModal" data-open="false" role="dialog" aria-modal="true" aria-label="Qısayollar">
+    <div class="glass modal-card">
+      <div class="row" style="justify-content:space-between; align-items:center; padding: 6px 8px 10px">
+        <b>⌨️ Qısayollar</b>
+        <button class="btn icon" id="closeShortcuts" aria-label="Bağla">✖️</button>
+      </div>
+      <div class="glass2" style="padding:14px">
+        <ul style="margin:0; padding-left: 18px; color: var(--muted); line-height:1.9">
+          <li><span class="mono">Ctrl/⌘ + K</span> — Search fokus</li>
+          <li><span class="mono">Esc</span> — Modalları bağla</li>
+          <li><span class="mono">C</span> — Cart aç</li>
+          <li><span class="mono">W</span> — Wishlist aç</li>
+          <li><span class="mono">P</span> — Compare aç</li>
+          <li><span class="mono">T</span> — Tema dəyiş</li>
+          <li><span class="mono">/</span> — Search fokus</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPARE TABLE MODAL -->
+  <section class="modal" id="compareModal" data-open="false" role="dialog" aria-modal="true" aria-label="Compare cədvəli">
+    <div class="glass modal-card">
+      <div class="row" style="justify-content:space-between; align-items:center; padding: 6px 8px 10px">
+        <b>📊 Compare Cədvəli</b>
+        <button class="btn icon" id="closeCompareModal" aria-label="Bağla">✖️</button>
+      </div>
+      <div class="glass2" style="padding:14px; overflow:auto" id="compareTableWrap"></div>
+    </div>
+  </section>
+
+  <!-- TOASTS -->
+  <div class="toasts" id="toasts" aria-live="polite" aria-relevant="additions"></div>
+
+  <script>
+    /* ============================================================
+       GlassStore — Single-file logic (HTML/CSS/JS)
+       ============================================================ */
+
+    /* ------------------------------
+       Helpers
+    ------------------------------ */
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+    const fmt = (n) => new Intl.NumberFormat("az-AZ", {maximumFractionDigits:0}).format(n);
+    const money = (n) => `${fmt(n)} AZN`;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
+    const nowISO = () => new Date().toISOString();
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    function safeJSONParse(s, fallback){
+      try{ return JSON.parse(s); }catch(e){ return fallback; }
+    }
+
+    /* ------------------------------
+       Demo Data (edit here)
+    ------------------------------ */
+    const DATA = {
+      promoCodes: {
+        "GLASS10": {type:"percent", value:10, note:"10% endirim"},
+        "SHIPFREE": {type:"ship", value:0, note:"Çatdırılma pulsuz"}
+      },
+      categories: [
+        {id:"all", name:"Hamısı"},
+        {id:"iphone", name:"iPhone"},
+        {id:"ipad", name:"iPad"},
+        {id:"watch", name:"Watch"},
+        {id:"audio", name:"Audio"},
+        {id:"accessory", name:"Aksesuar"}
+      ],
+      tags: ["new","hot","sale","pro","max","mini","magsafe","usb-c","titanium","budget","premium"],
+      products: [
+        {
+          id:"p-iphone-16-pro",
+          name:"iPhone 16 Pro",
+          category:"iphone",
+          price: 2399,
+          compareAt: 2599,
+          rating: 4.8,
+          votes: 182,
+          stock: 17,
+          year: 2025,
+          tags:["pro","new","premium","titanium"],
+          desc:"Titanium dizayn, super bright ekran və pro kamera sistemi. Premium hiss — glass UI ilə tam uyğun.",
+          specs:{
+            Chip:"A18 Pro (demo)",
+            Display:"6.3\" ProMotion",
+            Camera:"48MP Main + Ultra Wide",
+            Storage:"256GB",
+            Port:"USB-C",
+            Battery:"All-day"
+          }
+        },
+        {
+          id:"p-iphone-16-pro-max",
+          name:"iPhone 16 Pro Max",
+          category:"iphone",
+          price: 2699,
+          compareAt: 2899,
+          rating: 4.9,
+          votes: 244,
+          stock: 9,
+          year: 2025,
+          tags:["pro","max","hot","premium","titanium"],
+          desc:"Böyük ekran, uzun batareya və maksimum kamera performansı. Güclü və prestijli.",
+          specs:{
+            Chip:"A18 Pro (demo)",
+            Display:"6.9\" ProMotion",
+            Camera:"48MP Pro system",
+            Storage:"256GB",
+            Port:"USB-C",
+            Battery:"Extra long"
+          }
+        },
+        {
+          id:"p-iphone-15",
+          name:"iPhone 15",
+          category:"iphone",
+          price: 1699,
+          compareAt: 1799,
+          rating: 4.6,
+          votes: 391,
+          stock: 25,
+          year: 2024,
+          tags:["sale","usb-c","premium"],
+          desc:"Gündəlik istifadə üçün balanslı seçim. USB-C, yaxşı kamera, stabil performans.",
+          specs:{
+            Chip:"A16 (demo)",
+            Display:"6.1\" OLED",
+            Camera:"48MP Main",
+            Storage:"128GB",
+            Port:"USB-C",
+            Battery:"All-day"
+          }
+        },
+        {
+          id:"p-iphone-se",
+          name:"iPhone SE (Budget)",
+          category:"iphone",
+          price: 799,
+          compareAt: 899,
+          rating: 4.2,
+          votes: 510,
+          stock: 41,
+          year: 2022,
+          tags:["budget","sale"],
+          desc:"Ən sərfəli iPhone vibe. Kompakt, sürətli və sadə.",
+          specs:{
+            Chip:"A15 (demo)",
+            Display:"4.7\" Retina",
+            Camera:"12MP",
+            Storage:"64GB",
+            Port:"Lightning",
+            Battery:"Good"
+          }
+        },
+        {
+          id:"p-ipad-pro",
+          name:"iPad Pro 13\"",
+          category:"ipad",
+          price: 2699,
+          compareAt: 2799,
+          rating: 4.7,
+          votes: 108,
+          stock: 6,
+          year: 2024,
+          tags:["pro","premium","hot"],
+          desc:"Yaradıcı işlər, dizayn və iş axını üçün pro planşet.",
+          specs:{
+            Chip:"M4 (demo)",
+            Display:"13\" Ultra Retina XDR",
+            Pencil:"Supported",
+            Storage:"256GB",
+            Port:"USB-C / Thunderbolt",
+            Weight:"Light"
+          }
+        },
+        {
+          id:"p-ipad-mini",
+          name:"iPad mini",
+          category:"ipad",
+          price: 1299,
+          compareAt: 1399,
+          rating: 4.5,
+          votes: 220,
+          stock: 14,
+          year: 2023,
+          tags:["mini","premium"],
+          desc:"Kompakt və güclü. Çantada rahat, oxumaq və not üçün ideal.",
+          specs:{
+            Chip:"A15 (demo)",
+            Display:"8.3\" Liquid Retina",
+            Pencil:"Supported",
+            Storage:"64GB",
+            Port:"USB-C",
+            Battery:"All-day"
+          }
+        },
+        {
+          id:"p-watch-ultra",
+          name:"Apple Watch Ultra",
+          category:"watch",
+          price: 1899,
+          compareAt: 1999,
+          rating: 4.6,
+          votes: 97,
+          stock: 8,
+          year: 2023,
+          tags:["hot","premium"],
+          desc:"Outdoor / fitness üçün premium saat. Dayanıqlı korpus, uzun istifadə.",
+          specs:{
+            Case:"Titanium (demo)",
+            Display:"Always-On",
+            GPS:"Precision",
+            Water:"High",
+            Battery:"Long",
+            Strap:"Sport"
+          }
+        },
+        {
+          id:"p-watch-se",
+          name:"Apple Watch SE",
+          category:"watch",
+          price: 699,
+          compareAt: 799,
+          rating: 4.3,
+          votes: 308,
+          stock: 22,
+          year: 2022,
+          tags:["budget","sale"],
+          desc:"Sərfəli Watch. Fitness tracking və bildirişlər üçün ideal.",
+          specs:{
+            Case:"Aluminum (demo)",
+            Display:"Retina",
+            GPS:"Yes",
+            Water:"50m",
+            Battery:"All-day",
+            Strap:"Sport"
+          }
+        },
+        {
+          id:"p-airpods-pro",
+          name:"AirPods Pro",
+          category:"audio",
+          price: 499,
+          compareAt: 549,
+          rating: 4.6,
+          votes: 640,
+          stock: 33,
+          year: 2023,
+          tags:["hot","premium","sale"],
+          desc:"ANC, transparan mod və komfort. iPhone ilə super integration.",
+          specs:{
+            ANC:"Yes",
+            Spatial:"Yes",
+            Case:"Wireless",
+            Battery:"Long",
+            Controls:"Touch",
+            Fit:"Tips"
+          }
+        },
+        {
+          id:"p-airpods-3",
+          name:"AirPods (3rd gen)",
+          category:"audio",
+          price: 349,
+          compareAt: 399,
+          rating: 4.4,
+          votes: 510,
+          stock: 28,
+          year: 2022,
+          tags:["sale","premium"],
+          desc:"Gündəlik musiqi üçün rahat seçim. Stabil bağlantı və yaxşı səs.",
+          specs:{
+            ANC:"No",
+            Spatial:"Yes",
+            Case:"Lightning (demo)",
+            Battery:"Good",
+            Controls:"Force sensor",
+            Fit:"Open"
+          }
+        },
+        {
+          id:"p-magsafe",
+          name:"MagSafe Charger",
+          category:"accessory",
+          price: 129,
+          compareAt: 149,
+          rating: 4.1,
+          votes: 180,
+          stock: 55,
+          year: 2021,
+          tags:["magsafe","sale"],
+          desc:"MagSafe ilə rahat və səliqəli şarj. Minimal masa setup.",
+          specs:{
+            Type:"Wireless",
+            Power:"Up to 15W (demo)",
+            Cable:"USB-C",
+            Use:"Desk",
+            Magnet:"Strong",
+            Color:"White"
+          }
+        },
+        {
+          id:"p-usbc-cable",
+          name:"USB-C Cable (2m)",
+          category:"accessory",
+          price: 49,
+          compareAt: 59,
+          rating: 4.0,
+          votes: 92,
+          stock: 120,
+          year: 2023,
+          tags:["usb-c","budget"],
+          desc:"Sadə, keyfiyyətli kabel. Minimal və funksional.",
+          specs:{
+            Length:"2m",
+            Type:"USB-C to USB-C",
+            FastCharge:"Yes",
+            Material:"Braided (demo)",
+            Use:"Phone/Pad",
+            Color:"White"
+          }
+        }
+      ]
+    };
+
+    /* ------------------------------
+       State (LocalStorage)
+    ------------------------------ */
+    const LS_KEY = "glassstore_state_v1";
+    const defaultState = {
+      theme: (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark",
+      dense: false,
+      q: "",
+      category: "all",
+      sort: "featured",
+      maxPrice: 3000,
+      minPrice: "",
+      maxPriceInput: "",
+      tags: [],
+      inStockOnly: false,
+      cart: {},        // { productId: qty }
+      wish: [],        // [productId]
+      compare: [],     // [productId]
+      promo: "",
+      checkout: {
+        step: 0,
+        shipping: {
+          fullName: "",
+          phone: "",
+          city: "Bakı",
+          address: "",
+          note: ""
+        },
+        payment: {
+          method: "card",
+          cardName: "",
+          cardNumber: "",
+          exp: "",
+          cvc: ""
+        }
+      },
+      reviews: {
+        // productId: [ {id,name,stars,text,ts} ]
+      }
+    };
+
+    let state = loadState();
+
+    function loadState(){
+      const raw = localStorage.getItem(LS_KEY);
+      const parsed = safeJSONParse(raw, null);
+      if(!parsed) return structuredClone(defaultState);
+      // Merge with defaults for future proofing
+      return deepMerge(structuredClone(defaultState), parsed);
+    }
+
+    function saveState(){
+      localStorage.setItem(LS_KEY, JSON.stringify(state));
+      updateKPI();
+      updateStorageInfo();
+    }
+
+    function deepMerge(base, override){
+      if(typeof base !== "object" || base === null) return override;
+      const out = Array.isArray(base) ? [...base] : {...base};
+      for(const k in override){
+        if(override[k] && typeof override[k] === "object" && !Array.isArray(override[k])){
+          out[k] = deepMerge(base[k] ?? {}, override[k]);
+        } else {
+          out[k] = override[k];
+        }
+      }
+      return out;
+    }
+
+    /* ------------------------------
+       Derived helpers
+    ------------------------------ */
+    const byId = new Map(DATA.products.map(p => [p.id, p]));
+    const categoriesById = new Map(DATA.categories.map(c => [c.id, c]));
+
+    function getCartCount(){
+      return Object.values(state.cart).reduce((a,b)=>a+b,0);
+    }
+    function getWishCount(){ return state.wish.length; }
+    function getCompareCount(){ return state.compare.length; }
+
+    function calcCartTotals(){
+      const items = Object.entries(state.cart).map(([id,qty])=>{
+        const p = byId.get(id);
+        if(!p) return null;
+        return {p, qty, line: p.price*qty};
+      }).filter(Boolean);
+
+      const subtotal = items.reduce((s,it)=>s+it.line,0);
+
+      let shipping = subtotal>0 ? 18 : 0;
+      let discount = 0;
+      let promoNote = "";
+
+      const code = (state.promo||"").trim().toUpperCase();
+      if(code && DATA.promoCodes[code]){
+        const pc = DATA.promoCodes[code];
+        promoNote = pc.note;
+        if(pc.type==="percent"){
+          discount = Math.round(subtotal * (pc.value/100));
+        } else if(pc.type==="ship"){
+          shipping = 0;
+        }
+      }
+
+      const tax = Math.round(subtotal * 0.03); // demo
+      const total = Math.max(0, subtotal + shipping + tax - discount);
+
+      return {items, subtotal, shipping, tax, discount, total, promoNote, codeValid: !!DATA.promoCodes[code]};
+    }
+
+    function starsText(rating){
+      const full = Math.floor(rating);
+      const half = (rating - full) >= 0.5;
+      let s = "★★★★★".split("");
+      for(let i=0;i<5;i++){
+        if(i < full) s[i] = "★";
+        else s[i] = "☆";
+      }
+      // keep simple; no half star char for compatibility
+      return s.join("");
+    }
+
+    function toast(type, title, msg){
+      const wrap = $("#toasts");
+      const id = uid();
+      const icoClass = type==="ok"?"ok": type==="warn"?"warn":"bad";
+      const ico = type==="ok"?"✅": type==="warn"?"⚠️":"⛔";
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.dataset.id = id;
+      el.innerHTML = `
+        <div style="display:flex; gap:10px; align-items:flex-start">
+          <div class="ico ${icoClass}" aria-hidden="true">${ico}</div>
+          <div>
+            <b>${escapeHtml(title)}</b>
+            <p>${escapeHtml(msg)}</p>
+          </div>
+        </div>
+        <button class="btn icon x" aria-label="Bağla" title="Close">✖️</button>
+      `;
+      el.querySelector(".x").addEventListener("click", ()=> removeToast(id));
+      wrap.appendChild(el);
+      setTimeout(()=> removeToast(id), 3800);
+    }
+    function removeToast(id){
+      const el = $(`.toast[data-id="${id}"]`);
+      if(!el) return;
+      el.style.opacity = "0";
+      el.style.transform = "translateY(8px)";
+      setTimeout(()=> el.remove(), 180);
+    }
+
+    function escapeHtml(str){
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      }[s]));
+    }
+
+    /* ------------------------------
+       Rendering (Products)
+    ------------------------------ */
+    let lastRenderMs = 0;
+
+    function getActiveFiltersLabel(){
+      const parts = [];
+      if(state.category !== "all") parts.push(categoriesById.get(state.category)?.name || state.category);
+      if(state.q.trim()) parts.push(`q="${state.q.trim()}"`);
+      if(state.tags.length) parts.push(`tag:${state.tags.join(",")}`);
+      if(state.inStockOnly) parts.push("stock");
+      const maxP = Number(state.maxPrice);
+      if(maxP && maxP < 3000) parts.push(`≤${maxP}`);
+      if(state.minPrice !== "" || state.maxPriceInput !== ""){
+        const a = state.minPrice!=="" ? state.minPrice : "—";
+        const b = state.maxPriceInput!=="" ? state.maxPriceInput : "—";
+        parts.push(`range:${a}-${b}`);
+      }
+      return parts.length ? parts.join(" · ") : "—";
+    }
+
+    function applyFiltersToList(list){
+      const q = state.q.trim().toLowerCase();
+      const maxP = Number(state.maxPrice) || 3000;
+      const minInput = state.minPrice !== "" ? Number(state.minPrice) : null;
+      const maxInput = state.maxPriceInput !== "" ? Number(state.maxPriceInput) : null;
+      return list.filter(p=>{
+        if(state.category !== "all" && p.category !== state.category) return false;
+        if(q){
+          const hay = `${p.name} ${p.desc} ${(p.tags||[]).join(" ")} ${Object.values(p.specs||{}).join(" ")}`.toLowerCase();
+          if(!hay.includes(q)) return false;
+        }
+        if(p.price > maxP) return false;
+        if(minInput !== null && p.price < minInput) return false;
+        if(maxInput !== null && p.price > maxInput) return false;
+        if(state.tags.length){
+          for(const t of state.tags){
+            if(!(p.tags||[]).includes(t)) return false;
+          }
+        }
+        if(state.inStockOnly && p.stock <= 0) return false;
+        return true;
+      });
+    }
+
+    function applySort(list){
+      const out = [...list];
+      switch(state.sort){
+        case "priceAsc": out.sort((a,b)=>a.price-b.price); break;
+        case "priceDesc": out.sort((a,b)=>b.price-a.price); break;
+        case "ratingDesc": out.sort((a,b)=>b.rating-a.rating); break;
+        case "newest": out.sort((a,b)=>b.year-a.year); break;
+        default:
+          // featured: hot/new first then rating
+          out.sort((a,b)=>{
+            const aw = scoreFeatured(a), bw = scoreFeatured(b);
+            return bw-aw;
+          });
+      }
+      return out;
+    }
+
+    function scoreFeatured(p){
+      let s = 0;
+      if((p.tags||[]).includes("hot")) s += 30;
+      if((p.tags||[]).includes("new")) s += 25;
+      if((p.tags||[]).includes("sale")) s += 18;
+      s += (p.rating||0) * 6;
+      s += Math.min(20, p.votes||0)/10;
+      s += p.stock>0 ? 4 : -20;
+      s += (p.year-2020) * 1.2;
+      return s;
+    }
+
+    function renderSkeleton(grid, count=6){
+      grid.innerHTML = "";
+      for(let i=0;i<count;i++){
+        const c = document.createElement("div");
+        c.className = "glass card skeleton";
+        c.style.minHeight = "320px";
+        grid.appendChild(c);
+      }
+    }
+
+    function renderProducts(){
+      const t0 = performance.now();
+      const grid = $("#productsGrid");
+
+      renderSkeleton(grid, state.dense ? 6 : 9);
+
+      // simulate small load for premium feel
+      setTimeout(()=>{
+        let list = applyFiltersToList(DATA.products);
+        list = applySort(list);
+
+        $("#activeFiltersTag").textContent = `Filter: ${getActiveFiltersLabel()}`;
+        $("#countText").textContent = `${list.length} məhsul göstərilir`;
+
+        // Dense mode changes columns
+        grid.style.gridTemplateColumns = state.dense
+          ? "repeat(4, minmax(0,1fr))"
+          : "";
+        if(window.innerWidth < 1050){
+          grid.style.gridTemplateColumns = state.dense
+            ? "repeat(2, minmax(0,1fr))"
+            : "";
+        }
+        if(window.innerWidth < 640){
+          grid.style.gridTemplateColumns = "1fr";
+        }
+
+        grid.innerHTML = "";
+        if(!list.length){
+          const empty = document.createElement("div");
+          empty.className = "glass2";
+          empty.style.padding = "18px";
+          empty.innerHTML = `
+            <b>Heç nə tapılmadı 😅</b>
+            <div class="muted" style="margin-top:6px">Filterləri yüngülləşdir və ya axtarışı dəyiş.</div>
+            <div class="sep"></div>
+            <button class="btn" id="emptyReset">🧼 Filterləri sıfırla</button>
+          `;
+          grid.appendChild(empty);
+          $("#emptyReset").addEventListener("click", ()=>{ resetFilters(); renderProducts(); });
+        } else {
+          for(const p of list){
+            grid.appendChild(productCard(p));
+          }
+        }
+
+        lastRenderMs = performance.now() - t0;
+        $("#perfInfo").textContent = `${Math.round(lastRenderMs)} ms`;
+        updateStockWidget();
+      }, 180);
+    }
+
+    function productCard(p){
+      const el = document.createElement("article");
+      el.className = "glass card";
+      el.tabIndex = 0;
+      const inWish = state.wish.includes(p.id);
+      const inCmp = state.compare.includes(p.id);
+      const inCart = state.cart[p.id] || 0;
+      const badges = [];
+      if(p.tags.includes("hot")) badges.push(`<span class="mini-badge hot">🔥 Hot</span>`);
+      if(p.tags.includes("new")) badges.push(`<span class="mini-badge new">✨ New</span>`);
+      if(p.tags.includes("sale")) badges.push(`<span class="mini-badge sale">🏷️ Sale</span>`);
+
+      const wasHTML = p.compareAt && p.compareAt>p.price ? `<span class="was">${money(p.compareAt)}</span>` : "";
+      const stockText = p.stock>0 ? `Stok: ${p.stock}` : "Stok yoxdur";
+      const stockTag = p.stock>0 ? `<span class="tag">📦 ${stockText}</span>` : `<span class="tag" style="border-color:color-mix(in oklab,var(--bad) 35%, transparent); background:color-mix(in oklab,var(--bad) 10%, transparent)">⛔ ${stockText}</span>`;
+
+      el.innerHTML = `
+        <div class="thumb" role="img" aria-label="${escapeHtml(p.name)}">
+          <div class="mock" aria-hidden="true"></div>
+          <div class="meta-badges">${badges.join("")}</div>
+        </div>
+
+        <div class="title">
+          <div>
+            <h4>${escapeHtml(p.name)}</h4>
+            <div class="subtitle">${escapeHtml(p.desc.slice(0, 64))}${p.desc.length>64?"…":""}</div>
+          </div>
+          <div class="tag">${escapeHtml(categoriesById.get(p.category)?.name || p.category)}</div>
+        </div>
+
+        <div class="price">
+          <span class="now">${money(p.price)}</span>
+          ${wasHTML}
+        </div>
+
+        <div class="rating" aria-label="rating">
+          <span class="stars" aria-hidden="true">${starsText(p.rating)}</span>
+          <span>${p.rating.toFixed(1)} (${p.votes})</span>
+          <span style="margin-left:auto">${stockTag}</span>
+        </div>
+
+        <div class="actions">
+          <div class="left">
+            <button class="btn small" data-action="view">👁️ Bax</button>
+            <button class="btn small" data-action="wish" aria-pressed="${inWish}">${inWish?"💖":"❤️"}</button>
+            <button class="btn small" data-action="cmp" aria-pressed="${inCmp}">${inCmp?"✅":"⚖️"}</button>
+          </div>
+          <div class="right">
+            <button class="btn small ${p.stock<=0?"ghost":"primary"}" data-action="add" ${p.stock<=0?"disabled":""}>
+              ${inCart?`🛒 +1 (x${inCart})`:"🛒 Səbətə"}
+            </button>
+          </div>
+        </div>
+      `;
+
+      el.addEventListener("keydown", (e)=>{
+        if(e.key==="Enter"){ openProduct(p.id); }
+      });
+
+      el.addEventListener("click", (e)=>{
+        const btn = e.target.closest("button[data-action]");
+        if(!btn) return;
+        e.preventDefault();
+        const action = btn.dataset.action;
+        if(action==="view") openProduct(p.id);
+        if(action==="wish") toggleWish(p.id);
+        if(action==="cmp") toggleCompare(p.id);
+        if(action==="add") addToCart(p.id, 1);
+      });
+
+      // clicking card area opens modal
+      el.querySelector(".thumb").addEventListener("click", ()=> openProduct(p.id));
+
+      return el;
+    }
+
+    /* ------------------------------
+       Filter UI init
+    ------------------------------ */
+    function initFiltersUI(){
+      // categories
+      const sel = $("#categorySel");
+      sel.innerHTML = DATA.categories.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+      sel.value = state.category;
+
+      // tags
+      const wrap = $("#tagChips");
+      wrap.innerHTML = "";
+      for(const t of DATA.tags){
+        const chip = document.createElement("div");
+        chip.className = "chip";
+        chip.textContent = `#${t}`;
+        chip.dataset.tag = t;
+        chip.dataset.active = state.tags.includes(t) ? "true" : "false";
+        chip.addEventListener("click", ()=>{
+          const on = state.tags.includes(t);
+          state.tags = on ? state.tags.filter(x=>x!==t) : [...state.tags, t];
+          saveState();
+          initFiltersUI(); // refresh actives
+        });
+        wrap.appendChild(chip);
+      }
+
+      // bind values
+      $("#q").value = state.q;
+      $("#sortSel").value = state.sort;
+      $("#priceRange").value = state.maxPrice;
+      $("#priceHint").textContent = `≤ ${state.maxPrice}`;
+      $("#minPrice").value = state.minPrice;
+      $("#maxPrice").value = state.maxPriceInput;
+      $("#inStockOnly").checked = state.inStockOnly;
+
+      // listeners
+      $("#categorySel").addEventListener("change", (e)=>{
+        state.category = e.target.value;
+        saveState(); renderProducts();
+      });
+      $("#sortSel").addEventListener("change", (e)=>{
+        state.sort = e.target.value;
+        saveState(); renderProducts();
+      });
+      $("#priceRange").addEventListener("input", (e)=>{
+        state.maxPrice = Number(e.target.value);
+        $("#priceHint").textContent = `≤ ${state.maxPrice}`;
+      });
+      $("#priceRange").addEventListener("change", ()=>{
+        saveState(); renderProducts();
+      });
+      $("#minPrice").addEventListener("change", (e)=>{
+        state.minPrice = e.target.value;
+        saveState(); renderProducts();
+      });
+      $("#maxPrice").addEventListener("change", (e)=>{
+        state.maxPriceInput = e.target.value;
+        saveState(); renderProducts();
+      });
+      $("#inStockOnly").addEventListener("change", (e)=>{
+        state.inStockOnly = e.target.checked;
+        saveState(); renderProducts();
+      });
+
+      $("#resetPrice").addEventListener("click", ()=>{
+        state.maxPrice = 3000;
+        state.minPrice = "";
+        state.maxPriceInput = "";
+        saveState();
+        initFiltersUI();
+        renderProducts();
+      });
+
+      $("#clearFilters").addEventListener("click", ()=>{
+        resetFilters();
+        initFiltersUI();
+        renderProducts();
+        toast("ok","Filterlər sıfırlandı","Hamısı təmizləndi.");
+      });
+
+      $("#applyFilters").addEventListener("click", ()=>{
+        saveState();
+        renderProducts();
+        toast("ok","Tətbiq olundu","Filterlər aktivdir.");
+      });
+    }
+
+    function resetFilters(){
+      state.q = "";
+      state.category = "all";
+      state.sort = "featured";
+      state.maxPrice = 3000;
+      state.minPrice = "";
+      state.maxPriceInput = "";
+      state.tags = [];
+      state.inStockOnly = false;
+      $("#q").value = "";
+      $("#categorySel").value = "all";
+      $("#sortSel").value = "featured";
+      $("#priceRange").value = 3000;
+      $("#minPrice").value = "";
+      $("#maxPrice").value = "";
+      $("#inStockOnly").checked = false;
+      state.promo = state.promo || "";
+      saveState();
+    }
+
+    /* ------------------------------
+       Cart / Wish / Compare
+    ------------------------------ */
+    function addToCart(id, qty=1){
+      const p = byId.get(id);
+      if(!p) return;
+      if(p.stock <= 0){
+        toast("bad","Stok yoxdur", "Bu məhsul hazırda mövcud deyil.");
+        return;
+      }
+      const current = state.cart[id] || 0;
+      const next = current + qty;
+      // soft stock guard
+      if(next > p.stock){
+        toast("warn","Stok limiti", `Maksimum ${p.stock} ədəd əlavə edə bilərsən.`);
+        state.cart[id] = p.stock;
+      }else{
+        state.cart[id] = next;
+      }
+      saveState();
+      renderCart();
+      updateFloatbar();
+      toast("ok","Səbətə əlavə olundu", `${p.name} (x${state.cart[id]})`);
+    }
+
+    function setCartQty(id, qty){
+      const p = byId.get(id);
+      if(!p) return;
+      qty = Math.floor(Number(qty)||0);
+      if(qty<=0){
+        delete state.cart[id];
+        toast("warn","Silindi", `${p.name} səbətdən çıxarıldı.`);
+      } else {
+        qty = clamp(qty, 1, p.stock);
+        state.cart[id] = qty;
+      }
+      saveState();
+      renderCart();
+      updateFloatbar();
+    }
+
+    function removeFromCart(id){
+      const p = byId.get(id);
+      delete state.cart[id];
+      saveState();
+      renderCart();
+      updateFloatbar();
+      if(p) toast("warn","Səbətdən çıxarıldı", p.name);
+    }
+
+    function toggleWish(id){
+      const p = byId.get(id);
+      if(!p) return;
+      const i = state.wish.indexOf(id);
+      if(i>=0){
+        state.wish.splice(i,1);
+        toast("warn","Wishlistdən çıxarıldı", p.name);
+      } else {
+        state.wish.push(id);
+        toast("ok","Wishlistə əlavə olundu", p.name);
+      }
+      saveState();
+      renderWish();
+      renderProducts();
+    }
+
+    function toggleCompare(id){
+      const p = byId.get(id);
+      if(!p) return;
+      const i = state.compare.indexOf(id);
+      if(i>=0){
+        state.compare.splice(i,1);
+        toast("warn","Compare-dən çıxarıldı", p.name);
+      } else {
+        if(state.compare.length >= 4){
+          toast("warn","Limit", "Compare maksimum 4 məhsul saxlayır.");
+          return;
+        }
+        state.compare.push(id);
+        toast("ok","Compare-ə əlavə olundu", p.name);
+      }
+      saveState();
+      renderCompare();
+      renderProducts();
+    }
+
+    /* ------------------------------
+       Drawers open/close
+    ------------------------------ */
+    const overlay = $("#overlay");
+    const drawers = {
+      cart: $("#cartDrawer"),
+      wish: $("#wishDrawer"),
+      cmp:  $("#cmpDrawer")
+    };
+
+    function openOverlay(){
+      overlay.dataset.open = "true";
+      overlay.setAttribute("aria-hidden","false");
+    }
+    function closeOverlay(){
+      overlay.dataset.open = "false";
+      overlay.setAttribute("aria-hidden","true");
+    }
+
+    function openDrawer(name){
+      closeAllPanels();
+      openOverlay();
+      drawers[name].dataset.open = "true";
+      // focus first close button
+      setTimeout(()=>{
+        const btn = drawers[name].querySelector(".head .btn.icon");
+        btn && btn.focus();
+      }, 30);
+    }
+    function closeDrawer(name){
+      drawers[name].dataset.open = "false";
+      if(!anyPanelOpen()) closeOverlay();
+    }
+    function anyPanelOpen(){
+      return Object.values(drawers).some(d=>d.dataset.open==="true")
+        || $("#productModal").dataset.open==="true"
+        || $("#checkoutModal").dataset.open==="true"
+        || $("#shortcutsModal").dataset.open==="true"
+        || $("#compareModal").dataset.open==="true";
+    }
+    function closeAllPanels(){
+      for(const d of Object.values(drawers)) d.dataset.open="false";
+      $("#productModal").dataset.open="false";
+      $("#checkoutModal").dataset.open="false";
+      $("#shortcutsModal").dataset.open="false";
+      $("#compareModal").dataset.open="false";
+      closeOverlay();
+    }
+
+    overlay.addEventListener("click", ()=> closeAllPanels());
+
+    /* ------------------------------
+       Cart render
+    ------------------------------ */
+    function renderCart(){
+      const body = $("#cartBody");
+      const sub = $("#cartSub");
+
+      const totals = calcCartTotals();
+      sub.textContent = `${totals.items.length} məhsul · ${getCartCount()} ədəd`;
+
+      body.innerHTML = "";
+      if(!totals.items.length){
+        body.innerHTML = `
+          <div class="glass2" style="padding:16px">
+            <b>Səbət boşdur 🫥</b>
+            <div class="muted" style="margin-top:6px">Bir şey seç, səbətə əlavə et.</div>
+            <div class="sep"></div>
+            <button class="btn" id="goShopFromCart">🛍️ Məhsullara bax</button>
+          </div>
+        `;
+        $("#goShopFromCart").addEventListener("click", ()=>{
+          closeAllPanels();
+          document.querySelector("main").scrollIntoView({behavior:"smooth"});
+        });
+      } else {
+        for(const it of totals.items){
+          const p = it.p;
+          const li = document.createElement("div");
+          li.className = "lineitem";
+          li.innerHTML = `
+            <div class="pic" aria-hidden="true">📱</div>
+            <div class="info">
+              <b>${escapeHtml(p.name)}</b>
+              <div class="muted" style="font-size:12px">${money(p.price)} · ${escapeHtml(categoriesById.get(p.category)?.name||"")}</div>
+              <div class="qty">
+                <button aria-label="Azalt" data-act="dec">−</button>
+                <input aria-label="Sayı" value="${it.qty}" inputmode="numeric" />
+                <button aria-label="Artır" data-act="inc">+</button>
+                <button class="btn small danger" style="margin-left:auto" data-act="rm">🗑️</button>
+              </div>
+            </div>
+          `;
+          const input = li.querySelector("input");
+          li.addEventListener("click", (e)=>{
+            const b = e.target.closest("button[data-act]");
+            if(!b) return;
+            const act = b.dataset.act;
+            if(act==="dec") setCartQty(p.id, (state.cart[p.id]||1)-1);
+            if(act==="inc") setCartQty(p.id, (state.cart[p.id]||1)+1);
+            if(act==="rm") removeFromCart(p.id);
+          });
+          input.addEventListener("change", ()=> setCartQty(p.id, input.value));
+          body.appendChild(li);
+        }
+      }
+
+      // totals
+      const tt = $("#cartTotals");
+      const promoOk = totals.codeValid || !state.promo;
+      const promoLine = state.promo ? `<div class="row2"><span>Promo (${escapeHtml(state.promo.toUpperCase())})</span><b class="${promoOk?"":"mono"}" style="color:${promoOk?"var(--ok)":"var(--bad)"}">${promoOk? (totals.promoNote||"OK") : "Invalid"}</b></div>` : "";
+      tt.innerHTML = `
+        <div class="row2"><span>Subtotal</span><b>${money(totals.subtotal)}</b></div>
+        <div class="row2"><span>Shipping</span><b>${money(totals.shipping)}</b></div>
+        <div class="row2"><span>Tax (demo)</span><b>${money(totals.tax)}</b></div>
+        <div class="row2"><span>Discount</span><b>− ${money(totals.discount)}</b></div>
+        ${promoLine}
+        <div class="sep"></div>
+        <div class="row2 grand"><span><b>Total</b></span><b>${money(totals.total)}</b></div>
+      `;
+
+      $("#promoInput").value = state.promo || "";
+      $("#promoHint").textContent = state.promo ? (totals.codeValid ? (totals.promoNote||"OK") : "Kod tapılmadı") : "Kodlar: GLASS10, SHIPFREE";
+
+      updateFloatbar();
+    }
+
+    /* ------------------------------
+       Wishlist / Compare render
+    ------------------------------ */
+    function renderWish(){
+      const body = $("#wishBody");
+      const sub = $("#wishSub");
+      sub.textContent = `${state.wish.length} məhsul`;
+
+      body.innerHTML = "";
+      if(!state.wish.length){
+        body.innerHTML = `
+          <div class="glass2" style="padding:16px">
+            <b>Wishlist boşdur 🤍</b>
+            <div class="muted" style="margin-top:6px">Bəyəndiyini ❤️ ilə əlavə et.</div>
+          </div>
+        `;
+        return;
+      }
+      for(const id of state.wish){
+        const p = byId.get(id);
+        if(!p) continue;
+        const li = document.createElement("div");
+        li.className = "lineitem";
+        li.innerHTML = `
+          <div class="pic" aria-hidden="true">✨</div>
+          <div class="info">
+            <b>${escapeHtml(p.name)}</b>
+            <div class="muted" style="font-size:12px">${money(p.price)} · ⭐ ${p.rating.toFixed(1)}</div>
+            <div class="row" style="gap:10px; margin-top:8px">
+              <button class="btn small" data-act="view">👁️ Bax</button>
+              <button class="btn small" data-act="cart" ${p.stock<=0?"disabled":""}>🛒 Səbətə</button>
+              <button class="btn small danger" data-act="rm">🗑️</button>
+            </div>
+          </div>
+        `;
+        li.addEventListener("click", (e)=>{
+          const b = e.target.closest("button[data-act]");
+          if(!b) return;
+          const act = b.dataset.act;
+          if(act==="view") openProduct(p.id);
+          if(act==="cart") addToCart(p.id, 1);
+          if(act==="rm") toggleWish(p.id);
+        });
+        body.appendChild(li);
+      }
+    }
+
+    function renderCompare(){
+      const body = $("#cmpBody");
+      const sub = $("#cmpSub");
+      sub.textContent = `${state.compare.length} məhsul (max 4)`;
+
+      body.innerHTML = "";
+      if(!state.compare.length){
+        body.innerHTML = `
+          <div class="glass2" style="padding:16px">
+            <b>Compare boşdur 🧊</b>
+            <div class="muted" style="margin-top:6px">Məhsulları ⚖️ ilə müqayisəyə at.</div>
+          </div>
+        `;
+        return;
+      }
+
+      for(const id of state.compare){
+        const p = byId.get(id);
+        if(!p) continue;
+        const li = document.createElement("div");
+        li.className = "lineitem";
+        li.innerHTML = `
+          <div class="pic" aria-hidden="true">⚖️</div>
+          <div class="info">
+            <b>${escapeHtml(p.name)}</b>
+            <div class="muted" style="font-size:12px">${money(p.price)} · ${escapeHtml(Object.entries(p.specs)[0]?.[1] || "")}</div>
+            <div class="row" style="gap:10px; margin-top:8px">
+              <button class="btn small" data-act="view">👁️ Bax</button>
+              <button class="btn small danger" data-act="rm">🗑️</button>
+            </div>
+          </div>
+        `;
+        li.addEventListener("click", (e)=>{
+          const b = e.target.closest("button[data-act]");
+          if(!b) return;
+          const act = b.dataset.act;
+          if(act==="view") openProduct(p.id);
+          if(act==="rm") toggleCompare(p.id);
+        });
+        body.appendChild(li);
+      }
+    }
+
+    /* ------------------------------
+       Product modal + Reviews
+    ------------------------------ */
+    let currentProductId = null;
+    let currentShot = 0;
+
+    function openProduct(id){
+      const p = byId.get(id);
+      if(!p) return;
+      currentProductId = id;
+      currentShot = 0;
+
+      $("#productModal").dataset.open = "true";
+      openOverlay();
+
+      $("#modalTitle").textContent = `Məhsul: ${p.name}`;
+      $("#modalName").textContent = p.name;
+      $("#modalDesc").textContent = p.desc;
+
+      $("#modalPrice").textContent = money(p.price);
+      const was = $("#modalWas");
+      if(p.compareAt && p.compareAt > p.price){
+        was.style.display = "inline";
+        was.textContent = money(p.compareAt);
+      } else {
+        was.style.display = "none";
+      }
+
+      const stock = $("#modalStock");
+      if(p.stock>0){
+        stock.textContent = `📦 Stok: ${p.stock}`;
+        stock.style.borderColor = "";
+        stock.style.background = "";
+      } else {
+        stock.textContent = `⛔ Stok yoxdur`;
+        stock.style.borderColor = "color-mix(in oklab,var(--bad) 35%, transparent)";
+        stock.style.background = "color-mix(in oklab,var(--bad) 10%, transparent)";
+      }
+
+      $("#modalStars").textContent = starsText(p.rating);
+      $("#modalRatingText").textContent = `${p.rating.toFixed(1)} (${p.votes} səs)`;
+
+      // badges
+      const badges = [];
+      if(p.tags.includes("hot")) badges.push(`<span class="mini-badge hot">🔥 Hot</span>`);
+      if(p.tags.includes("new")) badges.push(`<span class="mini-badge new">✨ New</span>`);
+      if(p.tags.includes("sale")) badges.push(`<span class="mini-badge sale">🏷️ Sale</span>`);
+      $("#modalBadges").innerHTML = badges.join("");
+
+      // specs
+      const specs = $("#modalSpecs");
+      specs.innerHTML = "";
+      for(const [k,v] of Object.entries(p.specs)){
+        const s = document.createElement("div");
+        s.className = "spec";
+        s.innerHTML = `<small>${escapeHtml(k)}</small><b>${escapeHtml(String(v))}</b>`;
+        specs.appendChild(s);
+      }
+
+      // gallery (fake)
+      const gal = $("#gallery");
+      gal.innerHTML = "";
+      for(let i=0;i<6;i++){
+        const shot = document.createElement("div");
+        shot.className = "shot";
+        shot.dataset.active = i===0 ? "true":"false";
+        shot.innerHTML = `<span aria-hidden="true">${["📱","✨","📸","⚡","🧊","🛡️"][i]}</span>`;
+        shot.addEventListener("click", ()=>{
+          currentShot = i;
+          $$(".shot", gal).forEach((x,idx)=> x.dataset.active = idx===i ? "true":"false");
+          // subtle mock change
+          const mock = $("#bigthumb .mock");
+          mock.style.transform = `rotate(${(i-2)*1.2}deg) translateY(${(2-i)*2}px)`;
+        });
+        gal.appendChild(shot);
+      }
+
+      // buttons
+      $("#modalAdd").disabled = p.stock<=0;
+      $("#modalAdd").onclick = ()=> addToCart(p.id,1);
+      $("#modalWish").onclick = ()=> toggleWish(p.id);
+      $("#modalCmp").onclick = ()=> toggleCompare(p.id);
+
+      // reviews
+      renderReviews(p.id);
+
+      // focus close
+      setTimeout(()=> $("#closeModal").focus(), 20);
+    }
+
+    function closeProduct(){
+      $("#productModal").dataset.open = "false";
+      currentProductId = null;
+      if(!anyDrawerOpen()) closeOverlay();
+    }
+
+    function anyDrawerOpen(){
+      return Object.values(drawers).some(d=>d.dataset.open==="true")
+        || $("#checkoutModal").dataset.open==="true"
+        || $("#shortcutsModal").dataset.open==="true"
+        || $("#compareModal").dataset.open==="true";
+    }
+
+    function renderReviews(pid){
+      const list = state.reviews[pid] || [];
+      const el = $("#reviewList");
+      el.innerHTML = "";
+      const avg = list.length ? (list.reduce((s,r)=>s+Number(r.stars||0),0)/list.length) : null;
+      $("#reviewSummary").textContent = list.length
+        ? `${list.length} rəy · orta ${avg.toFixed(1)} ⭐`
+        : "Hələ rəy yoxdur. İlk rəyini yaz 🙂";
+
+      for(const r of list.slice().sort((a,b)=>b.ts.localeCompare(a.ts))){
+        const item = document.createElement("div");
+        item.className = "review";
+        const dt = new Date(r.ts);
+        item.innerHTML = `
+          <div class="top">
+            <b>${escapeHtml(r.name || "Anonim")} · ${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)}</b>
+            <span>${dt.toLocaleString("az-AZ")}</span>
+          </div>
+          <p>${escapeHtml(r.text || "")}</p>
+        `;
+        el.appendChild(item);
+      }
+
+      $("#saveReview").onclick = ()=>{
+        const name = $("#reviewName").value.trim() || "Anonim";
+        const stars = Number($("#reviewStars").value||5);
+        const text = $("#reviewText").value.trim();
+        if(text.length < 3){
+          toast("warn","Rəy çox qısadır","Minimum 3 simvol yaz.");
+          return;
+        }
+        const entry = {id: uid(), name, stars, text, ts: nowISO()};
+        state.reviews[pid] = state.reviews[pid] || [];
+        state.reviews[pid].push(entry);
+        saveState();
+        $("#reviewText").value = "";
+        toast("ok","Rəy əlavə olundu", `${stars} ⭐ — təşəkkürlər!`);
+        renderReviews(pid);
+      };
+
+      $("#clearReviews").onclick = ()=>{
+        if(!pid) return;
+        state.reviews[pid] = [];
+        saveState();
+        toast("warn","Rəylər silindi", "Bu məhsul üçün rəylər təmizləndi.");
+        renderReviews(pid);
+      };
+    }
+
+    /* ------------------------------
+       Checkout modal
+    ------------------------------ */
+    function openCheckout(){
+      const totals = calcCartTotals();
+      if(!totals.items.length){
+        toast("warn","Səbət boşdur","Checkout üçün məhsul əlavə et.");
+        return;
+      }
+      $("#checkoutModal").dataset.open = "true";
+      openOverlay();
+      closeDrawer("cart");
+      state.checkout.step = 0;
+      saveState();
+      renderCheckout();
+      setTimeout(()=> $("#nextStep").focus(), 30);
+    }
+    function closeCheckout(){
+      $("#checkoutModal").dataset.open = "false";
+      if(!anyDrawerOpen()) closeOverlay();
+    }
+
+    function setStep(step){
+      state.checkout.step = clamp(step,0,2);
+      saveState();
+      renderCheckout();
+    }
+
+    function renderCheckout(){
+      // stepper
+      $$("#stepper .step").forEach((s)=>{
+        const st = Number(s.dataset.step);
+        s.dataset.active = (st === state.checkout.step) ? "true" : "false";
+      });
+
+      const wrap = $("#checkoutBody");
+      const totals = calcCartTotals();
+
+      if(state.checkout.step === 0){
+        wrap.innerHTML = `
+          <div class="glass2" style="padding:14px">
+            <b>Shipping məlumatları</b>
+            <div class="muted" style="margin-top:6px">Demo form — real shopda backendə göndərilir.</div>
+            <div class="sep"></div>
+
+            <div class="form">
+              <div class="field">
+                <label>Ad Soyad</label>
+                <input id="shipName" type="text" placeholder="Ad Soyad" value="${escapeHtml(state.checkout.shipping.fullName)}" />
+              </div>
+              <div class="field">
+                <label>Telefon</label>
+                <input id="shipPhone" type="text" placeholder="+994..." value="${escapeHtml(state.checkout.shipping.phone)}" />
+              </div>
+              <div class="field">
+                <label>Şəhər</label>
+                <select id="shipCity">
+                  ${["Bakı","Gəncə","Sumqayıt","Mingəçevir","Naxçıvan","Şəki"].map(c=>`<option ${state.checkout.shipping.city===c?"selected":""}>${c}</option>`).join("")}
+                </select>
+              </div>
+              <div class="field">
+                <label>Ünvan</label>
+                <input id="shipAddr" type="text" placeholder="Küçə, bina, mənzil" value="${escapeHtml(state.checkout.shipping.address)}" />
+              </div>
+              <div class="field" style="grid-column:1/-1">
+                <label>Qeyd</label>
+                <input id="shipNote" type="text" placeholder="İstəyə görə" value="${escapeHtml(state.checkout.shipping.note)}" />
+              </div>
+            </div>
+          </div>
+        `;
+
+        $("#shipName").addEventListener("change",(e)=>{state.checkout.shipping.fullName=e.target.value; saveState();});
+        $("#shipPhone").addEventListener("change",(e)=>{state.checkout.shipping.phone=e.target.value; saveState();});
+        $("#shipCity").addEventListener("change",(e)=>{state.checkout.shipping.city=e.target.value; saveState();});
+        $("#shipAddr").addEventListener("change",(e)=>{state.checkout.shipping.address=e.target.value; saveState();});
+        $("#shipNote").addEventListener("change",(e)=>{state.checkout.shipping.note=e.target.value; saveState();});
+
+      } else if(state.checkout.step === 1){
+        wrap.innerHTML = `
+          <div class="glass2" style="padding:14px">
+            <b>Payment</b>
+            <div class="muted" style="margin-top:6px">Demo payment — məlumatlar saxlanmır (yalnız localStorage).</div>
+            <div class="sep"></div>
+
+            <div class="row" style="gap:10px; flex-wrap:wrap">
+              <button class="btn small ${state.checkout.payment.method==="card"?"primary":""}" id="payCard">💳 Card</button>
+              <button class="btn small ${state.checkout.payment.method==="cash"?"primary":""}" id="payCash">💵 Cash</button>
+              <button class="btn small ${state.checkout.payment.method==="apple"?"primary":""}" id="payApple">🍎 Pay</button>
+            </div>
+
+            <div class="sep"></div>
+
+            <div class="form" id="payForm"></div>
+          </div>
+        `;
+
+        const form = $("#payForm");
+        const m = state.checkout.payment.method;
+
+        if(m==="card"){
+          form.innerHTML = `
+            <div class="field">
+              <label>Card name</label>
+              <input id="cardName" type="text" placeholder="NAME SURNAME" value="${escapeHtml(state.checkout.payment.cardName)}" />
+            </div>
+            <div class="field">
+              <label>Card number</label>
+              <input id="cardNum" type="text" placeholder="1234 5678 9012 3456" value="${escapeHtml(state.checkout.payment.cardNumber)}" />
+            </div>
+            <div class="field">
+              <label>EXP</label>
+              <input id="cardExp" type="text" placeholder="MM/YY" value="${escapeHtml(state.checkout.payment.exp)}" />
+            </div>
+            <div class="field">
+              <label>CVC</label>
+              <input id="cardCvc" type="password" placeholder="***" value="${escapeHtml(state.checkout.payment.cvc)}" />
+            </div>
+          `;
+          $("#cardName").addEventListener("change",(e)=>{state.checkout.payment.cardName=e.target.value; saveState();});
+          $("#cardNum").addEventListener("change",(e)=>{state.checkout.payment.cardNumber=e.target.value; saveState();});
+          $("#cardExp").addEventListener("change",(e)=>{state.checkout.payment.exp=e.target.value; saveState();});
+          $("#cardCvc").addEventListener("change",(e)=>{state.checkout.payment.cvc=e.target.value; saveState();});
+        } else if(m==="cash"){
+          form.innerHTML = `
+            <div class="glass2" style="padding:14px; grid-column:1/-1">
+              <b>Qapıda ödəniş</b>
+              <div class="muted" style="margin-top:6px">Kuryer çatdıranda ödə.</div>
+            </div>
+          `;
+        } else {
+          form.innerHTML = `
+            <div class="glass2" style="padding:14px; grid-column:1/-1">
+              <b>Apple Pay (demo)</b>
+              <div class="muted" style="margin-top:6px">Real inteqrasiya üçün Payment gateway lazımdır.</div>
+            </div>
+          `;
+        }
+
+        $("#payCard").onclick = ()=>{state.checkout.payment.method="card"; saveState(); renderCheckout();};
+        $("#payCash").onclick = ()=>{state.checkout.payment.method="cash"; saveState(); renderCheckout();};
+        $("#payApple").onclick = ()=>{state.checkout.payment.method="apple"; saveState(); renderCheckout();};
+
+      } else {
+        // Review
+        const ship = state.checkout.shipping;
+        const pay = state.checkout.payment;
+        wrap.innerHTML = `
+          <div class="glass2" style="padding:14px">
+            <b>Review</b>
+            <div class="muted" style="margin-top:6px">Sifariş xülasəsi (demo).</div>
+            <div class="sep"></div>
+
+            <div class="row" style="gap:10px; flex-wrap:wrap">
+              <div class="kpi" style="flex:1">
+                <span aria-hidden="true">🚚</span>
+                <div>
+                  <b>${escapeHtml(ship.fullName || "—")}</b>
+                  <div class="muted" style="font-size:12px">${escapeHtml(ship.city || "—")} · ${escapeHtml(ship.address || "—")}</div>
+                </div>
+              </div>
+              <div class="kpi" style="flex:1">
+                <span aria-hidden="true">💳</span>
+                <div>
+                  <b>${escapeHtml(pay.method.toUpperCase())}</b>
+                  <div class="muted" style="font-size:12px">${pay.method==="card" ? "Card (masked)" : "—"}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sep"></div>
+
+            <div class="glass2" style="padding:14px">
+              <b>Items</b>
+              <div class="sep"></div>
+              <div id="reviewItems"></div>
+            </div>
+
+            <div class="sep"></div>
+
+            <div class="totals">
+              <div class="row2"><span>Subtotal</span><b>${money(totals.subtotal)}</b></div>
+              <div class="row2"><span>Shipping</span><b>${money(totals.shipping)}</b></div>
+              <div class="row2"><span>Tax</span><b>${money(totals.tax)}</b></div>
+              <div class="row2"><span>Discount</span><b>− ${money(totals.discount)}</b></div>
+              <div class="sep"></div>
+              <div class="row2 grand"><span><b>Total</b></span><b>${money(totals.total)}</b></div>
+            </div>
+
+            <div class="sep"></div>
+
+            <button class="btn primary" id="placeOrder">✅ Sifarişi təsdiqlə</button>
+          </div>
+        `;
+
+        const itemsWrap = $("#reviewItems");
+        itemsWrap.innerHTML = totals.items.map(it=>`
+          <div class="row" style="justify-content:space-between; gap:10px; padding:8px 0">
+            <span class="muted">${escapeHtml(it.p.name)} <span class="mono">x${it.qty}</span></span>
+            <b>${money(it.line)}</b>
+          </div>
+        `).join("");
+
+        $("#placeOrder").onclick = ()=>{
+          // finalize demo
+          const orderId = "GS-" + Math.random().toString(10).slice(2,8);
+          const total = totals.total;
+
+          // reduce stock (demo, in-memory only)
+          for(const it of totals.items){
+            it.p.stock = Math.max(0, it.p.stock - it.qty);
+          }
+
+          // clear cart
+          state.cart = {};
+          state.promo = "";
+          saveState();
+
+          closeCheckout();
+          renderProducts();
+          renderCart();
+          updateStockWidget();
+
+          toast("ok","Sifariş qəbul olundu", `Order: ${orderId} · Total: ${money(total)}`);
+        };
+      }
+
+      // buttons state
+      $("#backStep").disabled = state.checkout.step === 0;
+      $("#nextStep").textContent = state.checkout.step === 2 ? "✅ Bitir" : "➡️ Davam";
+
+      // next/back handlers
+      $("#backStep").onclick = ()=> setStep(state.checkout.step - 1);
+
+      $("#nextStep").onclick = ()=>{
+        if(state.checkout.step === 0){
+          // basic validation
+          const s = state.checkout.shipping;
+          if(!s.fullName.trim() || !s.phone.trim() || !s.address.trim()){
+            toast("warn","Məlumat çatmır","Ad, telefon və ünvanı doldur.");
+            return;
+          }
+          setStep(1);
+          return;
+        }
+        if(state.checkout.step === 1){
+          if(state.checkout.payment.method === "card"){
+            const p = state.checkout.payment;
+            if(!p.cardName.trim() || p.cardNumber.replace(/\s/g,"").length < 12 || p.exp.length < 4 || p.cvc.length < 3){
+              toast("warn","Card məlumatı səhvdir","Kart məlumatlarını düzgün yaz.");
+              return;
+            }
+          }
+          setStep(2);
+          return;
+        }
+        // step 2 button "Bitir"
+        toast("ok","Hazırdır","Sifarişi təsdiqlə düyməsi ilə bitir.");
+      };
+    }
+
+    /* ------------------------------
+       Compare table
+    ------------------------------ */
+    function openCompareTable(){
+      if(!state.compare.length){
+        toast("warn","Compare boşdur","Əvvəl məhsul əlavə et.");
+        return;
+      }
+      $("#compareModal").dataset.open="true";
+      openOverlay();
+      const wrap = $("#compareTableWrap");
+      const items = state.compare.map(id=>byId.get(id)).filter(Boolean);
+      const keys = new Set();
+      items.forEach(p=> Object.keys(p.specs||{}).forEach(k=>keys.add(k)));
+      const keyList = Array.from(keys);
+
+      let html = `<table style="width:100%; border-collapse:separate; border-spacing:0 10px">`;
+      html += `<tr>
+        <th style="text-align:left; padding:10px 12px">Spec</th>
+        ${items.map(p=>`<th style="text-align:left; padding:10px 12px">${escapeHtml(p.name)}</th>`).join("")}
+      </tr>`;
+
+      // price row
+      html += `<tr>
+        <td class="muted" style="padding:10px 12px">Price</td>
+        ${items.map(p=>`<td style="padding:10px 12px"><b>${money(p.price)}</b></td>`).join("")}
+      </tr>`;
+
+      for(const k of keyList){
+        html += `<tr style="background: color-mix(in oklab, var(--panel) 60%, transparent); border:1px solid var(--stroke)">
+          <td class="muted" style="padding:10px 12px; border-radius:16px 0 0 16px; border:1px solid var(--stroke); border-right:0">${escapeHtml(k)}</td>
+          ${items.map((p,idx)=>{
+            const v = p.specs?.[k] ?? "—";
+            const r = idx===items.length-1 ? "0 16px 16px 0" : "0";
+            return `<td style="padding:10px 12px; border:1px solid var(--stroke); border-left:0; border-right:${idx===items.length-1?"1px solid var(--stroke)":"0"}; border-radius:${r}">${escapeHtml(String(v))}</td>`;
+          }).join("")}
+        </tr>`;
+      }
+
+      html += `</table>`;
+      wrap.innerHTML = html;
+    }
+
+    /* ------------------------------
+       Theme + Dense + KPIs
+    ------------------------------ */
+    function applyTheme(){
+      document.documentElement.dataset.theme = state.theme;
+      $("#themeIcon").textContent = (state.theme === "light") ? "🌞" : "🌙";
+      saveState();
+    }
+
+    function updateKPI(){
+      const totals = calcCartTotals();
+      const allRatings = DATA.products.map(p=>p.rating);
+      const avg = allRatings.reduce((a,b)=>a+b,0)/allRatings.length;
+      $("#kpiRating").textContent = avg.toFixed(1) + " ⭐";
+      $("#kpiCart").textContent = getCartCount();
+      $("#kpiWish").textContent = getWishCount();
+      $("#cartBtn").title = `Cart (${getCartCount()})`;
+      $("#wishlistBtn").title = `Wishlist (${getWishCount()})`;
+      $("#compareBtn").title = `Compare (${getCompareCount()})`;
+      $("#floatCartTotal").textContent = money(totals.total);
+      $("#floatCartCount").textContent = `${getCartCount()} ədəd · ${totals.items.length} məhsul`;
+    }
+
+    function updateFloatbar(){
+      const totals = calcCartTotals();
+      $("#floatCartTotal").textContent = money(totals.total);
+      $("#floatCartCount").textContent = `${getCartCount()} ədəd · ${totals.items.length} məhsul`;
+    }
+
+    function updateStockWidget(){
+      // "Günün paketi": iPhone 16 Pro Max + AirPods Pro (demo)
+      const targetA = byId.get("p-iphone-16-pro-max");
+      const targetB = byId.get("p-airpods-pro");
+      const stock = Math.min(targetA?.stock ?? 0, targetB?.stock ?? 0);
+      const pct = clamp(Math.round((stock/20)*100), 0, 100);
+      $("#stockBar").style.width = pct + "%";
+      $("#stockText").textContent = `${stock} paket`;
+    }
+
+    function updateStorageInfo(){
+      const raw = localStorage.getItem(LS_KEY) || "";
+      $("#storageInfo").textContent = `${raw.length} bytes`;
+    }
+
+    /* ------------------------------
+       Global events / bindings
+    ------------------------------ */
+    function bindNav(){
+      $("#cartBtn").addEventListener("click", ()=>{ renderCart(); openDrawer("cart"); });
+      $("#wishlistBtn").addEventListener("click", ()=>{ renderWish(); openDrawer("wish"); });
+      $("#compareBtn").addEventListener("click", ()=>{ renderCompare(); openDrawer("cmp"); });
+
+      $("#closeCart").addEventListener("click", ()=> closeDrawer("cart"));
+      $("#closeWish").addEventListener("click", ()=> closeDrawer("wish"));
+      $("#closeCmp").addEventListener("click", ()=> closeDrawer("cmp"));
+
+      $("#closeModal").addEventListener("click", closeProduct);
+      $("#closeCheckout").addEventListener("click", closeCheckout);
+
+      $("#themeBtn").addEventListener("click", ()=>{
+        state.theme = (state.theme === "light") ? "dark" : "light";
+        applyTheme();
+        toast("ok","Tema dəyişdi", state.theme === "light" ? "Light mode" : "Dark mode");
+      });
+
+      $("#shopNowBtn").addEventListener("click", ()=>{
+        document.querySelector("main").scrollIntoView({behavior:"smooth"});
+      });
+
+      $("#viewDealsBtn").addEventListener("click", ()=>{
+        state.tags = ["sale"];
+        saveState();
+        initFiltersUI();
+        renderProducts();
+        toast("ok","Endirimlər", "Sale tag aktiv oldu.");
+      });
+
+      $("#openShortcutsBtn").addEventListener("click", ()=>{
+        $("#shortcutsModal").dataset.open="true";
+        openOverlay();
+        setTimeout(()=> $("#closeShortcuts").focus(), 20);
+      });
+      $("#closeShortcuts").addEventListener("click", ()=>{
+        $("#shortcutsModal").dataset.open="false";
+        if(!anyPanelOpen()) closeOverlay();
+      });
+
+      $("#compareTableBtn").addEventListener("click", openCompareTable);
+      $("#closeCompareModal").addEventListener("click", ()=>{
+        $("#compareModal").dataset.open="false";
+        if(!anyPanelOpen()) closeOverlay();
+      });
+
+      // Cart actions
+      $("#applyPromo").addEventListener("click", ()=>{
+        state.promo = $("#promoInput").value.trim().toUpperCase();
+        saveState();
+        renderCart();
+        const ok = !state.promo || !!DATA.promoCodes[state.promo];
+        toast(ok?"ok":"warn", "Promo", ok ? "Promo tətbiq olundu." : "Kod tapılmadı.");
+      });
+
+      $("#clearCart").addEventListener("click", ()=>{
+        state.cart = {};
+        state.promo = "";
+        saveState();
+        renderCart();
+        toast("warn","Səbət təmizləndi","Hamısı silindi.");
+      });
+
+      $("#checkoutBtn").addEventListener("click", openCheckout);
+
+      $("#cancelCheckout").addEventListener("click", ()=>{
+        closeCheckout();
+        toast("warn","Checkout ləğv olundu","Səbət saxlanıldı.");
+      });
+
+      $("#moveWishToCart").addEventListener("click", ()=>{
+        let moved = 0;
+        for(const id of state.wish){
+          const p = byId.get(id);
+          if(p && p.stock>0){
+            addToCart(id, 1);
+            moved++;
+          }
+        }
+        toast("ok","Köçürüldü", `${moved} məhsul səbətə əlavə olundu.`);
+      });
+
+      $("#clearWish").addEventListener("click", ()=>{
+        state.wish = [];
+        saveState();
+        renderWish();
+        toast("warn","Wishlist təmizləndi","—");
+      });
+
+      $("#clearCmp").addEventListener("click", ()=>{
+        state.compare = [];
+        saveState();
+        renderCompare();
+        toast("warn","Compare təmizləndi","—");
+      });
+
+      // footer links (demo)
+      $("#aboutLink").addEventListener("click",(e)=>{e.preventDefault(); toast("ok","About","Bu single-file demo UI-dir.");});
+      $("#privacyLink").addEventListener("click",(e)=>{e.preventDefault(); toast("ok","Privacy","Demo. Real projectdə policy əlavə olunur.");});
+      $("#supportLink").addEventListener("click",(e)=>{e.preventDefault(); toast("ok","Support","İstəsən real backend + admin panel də quraq.");});
+
+      $("#resetAllLink").addEventListener("click",(e)=>{
+        e.preventDefault();
+        localStorage.removeItem(LS_KEY);
+        state = structuredClone(defaultState);
+        applyTheme();
+        initFiltersUI();
+        renderProducts();
+        renderCart();
+        renderWish();
+        renderCompare();
+        toast("warn","Reset","Bütün data sıfırlandı.");
+      });
+
+      // Toolbar
+      $("#toggleDense").addEventListener("click", ()=>{
+        state.dense = !state.dense;
+        saveState();
+        renderProducts();
+        toast("ok","Görünüş", state.dense ? "Sıx" : "Normal");
+      });
+
+      $("#randomPick").addEventListener("click", ()=>{
+        const list = applySort(applyFiltersToList(DATA.products));
+        if(!list.length){ toast("warn","Boş list","Random üçün məhsul yoxdur."); return; }
+        const p = list[Math.floor(Math.random()*list.length)];
+        openProduct(p.id);
+      });
+
+      $("#exportState").addEventListener("click", ()=>{
+        const data = JSON.stringify(state);
+        navigator.clipboard?.writeText(data).then(()=>{
+          toast("ok","Export","State clipboard-a kopyalandı.");
+        }).catch(()=>{
+          toast("warn","Export olmadı","Brauzer icazə vermədi. Console-dan götür.");
+          console.log("STATE:", data);
+        });
+      });
+
+      $("#importState").addEventListener("click", async ()=>{
+        const raw = prompt("State JSON yapışdır:");
+        if(!raw) return;
+        const parsed = safeJSONParse(raw, null);
+        if(!parsed){ toast("bad","Import error","JSON oxunmadı."); return; }
+        state = deepMerge(structuredClone(defaultState), parsed);
+        saveState();
+        applyTheme();
+        initFiltersUI();
+        renderProducts();
+        renderCart();
+        renderWish();
+        renderCompare();
+        toast("ok","Import","State yükləndi.");
+      });
+
+      // floatbar
+      $("#floatCartBtn").addEventListener("click", ()=>{ renderCart(); openDrawer("cart"); });
+      $("#floatCheckoutBtn").addEventListener("click", openCheckout);
+
+      // search
+      $("#q").addEventListener("input", (e)=>{
+        state.q = e.target.value;
+        saveState();
+        // quick search render (debounced-ish)
+        clearTimeout(window.__qTimer);
+        window.__qTimer = setTimeout(()=> renderProducts(), 140);
+      });
+
+      // global close on Esc
+      document.addEventListener("keydown", (e)=>{
+        if(e.key === "Escape"){
+          closeAllPanels();
+        }
+      });
+
+      // shortcuts
+      document.addEventListener("keydown", (e)=>{
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+        const inInput = ["input","textarea","select"].includes(tag);
+
+        if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="k"){
+          e.preventDefault();
+          $("#q").focus();
+          return;
+        }
+        if(e.key === "/" && !inInput){
+          e.preventDefault();
+          $("#q").focus();
+          return;
+        }
+        if(inInput) return;
+
+        const k = e.key.toLowerCase();
+        if(k==="c"){ renderCart(); openDrawer("cart"); }
+        if(k==="w"){ renderWish(); openDrawer("wish"); }
+        if(k==="p"){ renderCompare(); openDrawer("cmp"); }
+        if(k==="t"){
+          state.theme = (state.theme === "light") ? "dark" : "light";
+          applyTheme();
+        }
+      });
+
+      // close checkout
+      $("#backStep").addEventListener("click", ()=>{});
+      $("#nextStep").addEventListener("click", ()=>{});
+    }
+
+    /* ------------------------------
+       Init
+    ------------------------------ */
+    function init(){
+      // apply theme
+      applyTheme();
+
+      // restore inputs
+      $("#q").value = state.q;
+
+      // init filter UI
+      initFiltersUI();
+
+      // initial render
+      renderProducts();
+      renderCart();
+      renderWish();
+      renderCompare();
+      updateKPI();
+      updateStorageInfo();
+      updateStockWidget();
+      updateFloatbar();
+
+      // bind
+      bindNav();
+
+      // cart close shortcuts
+      $("#closeCart").addEventListener("click", ()=> closeDrawer("cart"));
+      $("#closeWish").addEventListener("click", ()=> closeDrawer("wish"));
+      $("#closeCmp").addEventListener("click", ()=> closeDrawer("cmp"));
+
+      // modal close
+      $("#closeModal").addEventListener("click", closeProduct);
+
+      // checkout
+      $("#closeCheckout").addEventListener("click", closeCheckout);
+
+      // brand click to top
+      $("#brandHome").addEventListener("click",(e)=>{
+        e.preventDefault();
+        window.scrollTo({top:0, behavior:"smooth"});
+      });
+
+      // ensure promo input update
+      $("#promoInput").addEventListener("keydown",(e)=>{
+        if(e.key==="Enter"){ e.preventDefault(); $("#applyPromo").click(); }
+      });
+
+      // viewport resize re-render columns properly
+      window.addEventListener("resize", ()=>{
+        // avoid too frequent
+        clearTimeout(window.__rz);
+        window.__rz = setTimeout(()=> renderProducts(), 120);
+      });
+
+      // content buttons
+      $("#closeCheckout").addEventListener("click", closeCheckout);
+
+      // close modal on background click (overlay handles it)
+      $("#productModal").addEventListener("click",(e)=>{
+        if(e.target === $("#productModal")) closeProduct();
+      });
+      $("#checkoutModal").addEventListener("click",(e)=>{
+        if(e.target === $("#checkoutModal")) closeCheckout();
+      });
+      $("#shortcutsModal").addEventListener("click",(e)=>{
+        if(e.target === $("#shortcutsModal")) { $("#shortcutsModal").dataset.open="false"; if(!anyPanelOpen()) closeOverlay(); }
+      });
+      $("#compareModal").addEventListener("click",(e)=>{
+        if(e.target === $("#compareModal")) { $("#compareModal").dataset.open="false"; if(!anyPanelOpen()) closeOverlay(); }
+      });
+
+      toast("ok","Hazırdır","GlassStore yükləndi ✅");
+    }
+
+    // Hook button that opens checkout from cart drawer too
+    $("#checkoutBtn").addEventListener("click", openCheckout);
+    $("#closeModal").addEventListener("click", closeProduct);
+
+    // Ensure checkout step buttons exist before render
+    $("#backStep").addEventListener("click", ()=> setStep(state.checkout.step-1));
+    $("#nextStep").addEventListener("click", ()=>{ /* replaced in renderCheckout */ });
+
+    // Dedicated close buttons
+    $("#closeShortcuts").addEventListener("click", ()=>{
+      $("#shortcutsModal").dataset.open="false";
+      if(!anyPanelOpen()) closeOverlay();
+    });
+    $("#closeCompareModal").addEventListener("click", ()=>{
+      $("#compareModal").dataset.open="false";
+      if(!anyPanelOpen()) closeOverlay();
+    });
+
+    // Modal close
+    $("#closeModal").addEventListener("click", closeProduct);
+
+    // checkout open on floatbar
+    $("#floatCheckoutBtn").addEventListener("click", openCheckout);
+
+    init();
+
+  </script>
+</body>
+</html>
